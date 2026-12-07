@@ -1,9 +1,10 @@
+import { sdk } from './sdk'
+
 export const rootDir = '/data'
 
 // ── Interface IDs ─────────────────────────────────────────────────────────────
 export const rpcInterfaceId = 'rpc'
 export const peerInterfaceId = 'peer'
-export const zmqInterfaceId = 'zmq'
 
 // ── Network types ─────────────────────────────────────────────────────────────
 // BCHN supports six networks: mainnet, testnet3, testnet4, scalenet, chipnet, regtest.
@@ -95,3 +96,10 @@ export type GetMempoolInfo = {
   maxmempool: number
   mempoolminfee: number
 }
+
+export const mainMounts = sdk.Mounts.of().mountVolume({
+  volumeId: 'main',
+  subpath: null,
+  mountpoint: rootDir,
+  readonly: false,
+})

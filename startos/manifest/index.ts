@@ -1,5 +1,5 @@
 import { setupManifest } from '@start9labs/start-sdk'
-import { long, short, torDescription } from './i18n'
+import { long, short } from './i18n'
 
 export const manifest = setupManifest({
   id: 'bitcoincashd',
@@ -10,22 +10,11 @@ export const manifest = setupManifest({
   marketingUrl: 'https://bitcoincashnode.org/',
   donationUrl: 'bitcoincash:prnc2exht3zxlrqqcat690tc85cvfuypngh7szx6mk',
   description: { short, long },
-  volumes: ['main'],
+  volumes: ['main', 'public'],
   images: {
     'bitcoin-cash-node': {
       source: { dockerTag: 'mainnet/bitcoin-cash-node:v29.2.0' },
       arch: ['x86_64', 'aarch64'],
-      emulateMissingAs: 'x86_64',
-    },
-  },
-  dependencies: {
-    tor: {
-      description: torDescription,
-      optional: true,
-      metadata: {
-        title: 'Tor',
-        icon: 'https://raw.githubusercontent.com/Start9Labs/tor-startos/65faea17febc739d910e8c26ff4e61f6333487a8/icon.svg',
-      },
     },
   },
 })

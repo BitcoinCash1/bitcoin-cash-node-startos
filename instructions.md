@@ -13,9 +13,10 @@ page covers what is specific to running it on StartOS.
 - A full BCH node — downloads, verifies, and relays the entire blockchain, then stays in sync.
 - A **JSON-RPC interface** on port 8332 that other StartOS services (Fulcrum BCH, BCH
   Explorer, mining pools) and external wallets connect to.
-- **ZeroMQ** block and transaction notifications on ports 28332/28333 for services
-  that subscribe to them, on by default and switchable under **Node Settings**.
-  Double Spend Proof (DSP) ZMQ streams on ports 28334/28335 are always active.
+- **ZeroMQ** block and transaction notifications on ports 28332/28333 for other
+  services on your server that subscribe to them, on by default and switchable under
+  **Node Settings**. Double Spend Proof (DSP) ZMQ streams on ports 28334/28335 are
+  always active. Apps on other devices cannot subscribe.
 - **Tor** support — when Tor is installed, BCHN routes outbound peer connections through
   Tor. A hybrid mode (clearnet + onion) runs by default; restrict to onion-only under
   **RPC & Peers Settings** if you want a fully private node.
@@ -66,6 +67,8 @@ Settings → Allowed Networks** to **Tor (.onion)** only — BCHN then disables 
 seeds and routes everything through Tor. In that mode, add at least one `.onion`
 peer under **Add Peers**, since DNS seeds are off.
 
+If you publish the **Peer** interface through StartTunnel to keep your home IP private, send BCHN's outbound traffic through that tunnel too. Connections BCHN opens itself to clearnet peers otherwise leave through your home router, so those peers see your home IP. While BCHN is Tor-only, this doesn't apply. If you use the tunnel for another reason, such as a port your router can't forward, there is nothing to change.
+
 For inbound onion connectivity (being reachable from Tor): open **Interfaces →
 Peer Interface → Add Onion Service** in StartOS. This creates a hidden service
 forwarding your `.onion:8333` to the node so peers can reach you.
@@ -104,6 +107,8 @@ Beyond the four configuration actions above, the service exposes:
 | 28333 | TCP      | ZMQ transaction notifications (when enabled) |
 | 28334 | TCP      | ZMQ DSP hash notifications (always on)       |
 | 28335 | TCP      | ZMQ DSP raw tx notifications (always on)     |
+
+The ZMQ ports (28332–28335) are reachable only by other services on this server.
 
 ## Network upgrades
 

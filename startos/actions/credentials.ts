@@ -1,3 +1,4 @@
+import { T } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
@@ -35,7 +36,9 @@ export const viewCredentials = sdk.Action.withInput(
     return InputSpec.of({
       name: Value.select({
         name: i18n('Credential'),
-        description: i18n('Select a credential to view its details.'),
+        description: i18n(
+          'Default is the login this package itself uses. Every other name was created with Generate RPC Credentials, and its password cannot be shown again.',
+        ),
         values,
         default: 'Default',
       }),
@@ -50,23 +53,17 @@ export const viewCredentials = sdk.Action.withInput(
     const port = networkPorts[network].rpc
 
     if (input.name === 'Default') {
-      const user = store?.rpcUser ?? 'bitcoincashd'
-      const pass = store?.rpcPassword ?? ''
       return {
         version: '1' as const,
         title: i18n('RPC Credential: ${name}', { name: 'Default' }),
-        message: [
-          i18n('**Name:** ${name} (active)', { name: 'Default' }),
-          i18n('**Username:** ${username}', { username: user }),
-          i18n('**Password:** ${password}', { password: pass }),
-          i18n('**Port:** ${port}', { port: String(port) }),
-        ].join('\n'),
+        message: null,
         result: {
-          type: 'single' as const,
-          value: `${user}:${pass}`,
-          copyable: true,
-          qr: false,
-          masked: true,
+          type: 'group' as const,
+          value: [
+            member(i18n('Username'), store?.rpcUser ?? 'bitcoincashd', false),
+            member(i18n('Password'), store?.rpcPassword ?? '', true),
+            member(i18n('Port'), String(port), false),
+          ],
         },
       }
     }
@@ -76,19 +73,33 @@ export const viewCredentials = sdk.Action.withInput(
     return {
       version: '1' as const,
       title: i18n('RPC Credential: ${name}', { name: input.name }),
-      message: [
-        i18n('**Name:** ${name}', { name: input.name }),
-        i18n('**Username:** ${username}', { username: input.name }),
-        i18n('**Password:** *(set at generation — not recoverable)*'),
-        i18n('**Port:** ${port}', { port: String(port) }),
-      ].join('\n'),
+      message: i18n(
+        'The password was shown once, when this credential was generated, and cannot be recovered.',
+      ),
       result: {
-        type: 'single' as const,
-        value: `Username: ${input.name} | Port: ${port}`,
-        copyable: true,
-        qr: false,
-        masked: false,
+        type: 'group' as const,
+        value: [
+          member(i18n('Username'), input.name, false),
+          member(i18n('Port'), String(port), false),
+        ],
       },
     }
   },
 )
+
+function member(
+  name: string,
+  value: string,
+  masked: boolean,
+): T.ActionResultMember {
+  return {
+    type: 'single',
+    name,
+    description: null,
+    value,
+    copyable: true,
+    masked,
+    launchable: false,
+    qr: false,
+  }
+}

@@ -33,49 +33,42 @@ const iniBoolean = z
   .optional()
   .catch(undefined)
 
-export const shape = z
-  .object({
-    server: z.literal(true).catch(true),
-    listen: z.literal(true).catch(true),
-    rpcbind: z.string().catch('0.0.0.0'),
-    rpcallowip: z.string().catch('0.0.0.0/0'),
-    rpcuser: iniString,
-    rpcpassword: iniString,
-    rpcauth: iniStringArray,
-    zmqpubrawblock: iniString,
-    zmqpubhashblock: iniString,
-    zmqpubrawtx: iniString,
-    zmqpubhashtx: iniString,
-    zmqpubhashds: iniString,
-    zmqpubrawds: iniString,
-    txindex: iniBoolean,
-    maxconnections: iniNumber,
-    rpcservertimeout: iniNumber,
-    rpcthreads: iniNumber,
-    rpcworkqueue: iniNumber,
-    prune: iniNumber,
-    maxmempool: iniNumber,
-    minrelaytxfee: iniNumber,
-    mempoolexpiry: iniNumber,
-    persistmempool: iniBoolean,
-    excessiveblocksize: iniNumber,
-    limitancestorcount: iniNumber,
-    limitdescendantcount: iniNumber,
-    doublespendproof: iniBoolean,
-    dbcache: iniNumber,
-    dbbatchsize: iniNumber,
-    peerbloomfilters: iniBoolean,
-    onlynet: iniStringArray,
-    externalip: iniStringArray,
-    addnode: iniStringArray,
-    maxuploadtarget: iniNumber,
-    blocknotify: iniString,
-    wallet: iniStringArray,
-  })
-  // Loose on purpose: bitcoin.conf carries keys this package does not model and
-  // a strict shape would strip them. The ini* coercions above are load-bearing
-  // too -- INI reads return strings, and a duplicated key returns an array.
-  .loose()
+export const shape = z.looseObject({
+  server: z.literal(true).catch(true),
+  listen: z.literal(true).catch(true),
+  rpcbind: z.string().catch('0.0.0.0'),
+  rpcallowip: z.string().catch('0.0.0.0/0'),
+  rpcuser: iniString,
+  rpcpassword: iniString,
+  rpcauth: iniStringArray,
+  zmqpubrawblock: iniString,
+  zmqpubhashblock: iniString,
+  zmqpubrawtx: iniString,
+  zmqpubhashtx: iniString,
+  zmqpubhashds: iniString,
+  zmqpubrawds: iniString,
+  txindex: iniBoolean,
+  maxconnections: iniNumber,
+  rpcservertimeout: iniNumber,
+  rpcthreads: iniNumber,
+  rpcworkqueue: iniNumber,
+  prune: iniNumber,
+  maxmempool: iniNumber,
+  minrelaytxfee: iniNumber,
+  mempoolexpiry: iniNumber,
+  persistmempool: iniBoolean,
+  excessiveblocksize: iniNumber,
+  doublespendproof: iniBoolean,
+  dbcache: iniNumber,
+  dbbatchsize: iniNumber,
+  peerbloomfilters: iniBoolean,
+  onlynet: iniStringArray,
+  externalip: iniStringArray,
+  addnode: iniStringArray,
+  maxuploadtarget: iniNumber,
+  blocknotify: iniString,
+  wallet: iniStringArray,
+})
 
 function stringifyPrimitives(a: unknown): unknown {
   if (a && typeof a === 'object') {
@@ -123,16 +116,18 @@ export const fullConfigSpec = InputSpec.of({
   prune: Value.number({
     name: i18n('Prune Target'),
     description: i18n(
-      'Limit blockchain storage (MB). 0 = disabled. Min 550 MB when enabled. Incompatible with txindex.',
+      'Keep stored blocks under this size by deleting old ones. 0 keeps every block. BCHN accepts no target below 550 MiB, so 2 to 549 is saved as 550; 1 deletes blocks only when the pruneblockchain RPC asks.',
     ),
     required: false,
     default: 0,
     min: 0,
     max: null,
     integer: true,
-    units: 'MB',
+    units: 'MiB',
     placeholder: i18n('0 (disabled)'),
-    warning: i18n('Enabling pruning disables the transaction index.'),
+    warning: i18n(
+      'Pruning turns off the Transaction Index. Turning pruning off again needs Reindex Blockchain, which downloads the whole chain again.',
+    ),
   }),
   persistmempool: Value.toggle({
     name: i18n('Persist Mempool'),
@@ -175,7 +170,9 @@ export const fullConfigSpec = InputSpec.of({
   // ── RPC ───────────────────────────────────────────────────────────────────
   rpcservertimeout: Value.number({
     name: i18n('RPC Server Timeout'),
-    description: i18n('Seconds before an RPC call times out.'),
+    description: i18n(
+      'Raise it if a service using RPC reports timeouts on long requests.',
+    ),
     required: false,
     default: null,
     min: 5,
@@ -186,7 +183,9 @@ export const fullConfigSpec = InputSpec.of({
   }),
   rpcthreads: Value.number({
     name: i18n('RPC Threads'),
-    description: i18n('Number of threads for RPC calls.'),
+    description: i18n(
+      'How many RPC requests the node serves at the same time. Raise it if several services query the node heavily.',
+    ),
     required: false,
     default: 4,
     min: 1,
@@ -197,7 +196,9 @@ export const fullConfigSpec = InputSpec.of({
   }),
   rpcworkqueue: Value.number({
     name: i18n('RPC Work Queue'),
-    description: i18n('Depth of the RPC work queue.'),
+    description: i18n(
+      'How many RPC requests can wait for a free thread. Raise it if a service reports that the work queue depth was exceeded.',
+    ),
     required: false,
     default: 64,
     min: 8,
@@ -210,7 +211,9 @@ export const fullConfigSpec = InputSpec.of({
   // ── Peer Connections ───────────────────────────────────────────────────────
   maxconnections: Value.number({
     name: i18n('Maximum Connections'),
-    description: i18n('Maximum number of peer connections.'),
+    description: i18n(
+      'Each connection uses bandwidth and memory. Lower it on a constrained connection or device.',
+    ),
     default: 125,
     required: false,
     min: 8,
@@ -241,7 +244,7 @@ export const fullConfigSpec = InputSpec.of({
   onlynet: Value.multiselect({
     name: i18n('Allowed Networks'),
     description: i18n(
-      'Restrict peer connections to specific network types. Uncheck a network to exclude it. All checked = allow all (default).',
+      'Uncheck a network to stop connecting to peers over it.\n- IPv4: peers at IPv4 addresses\n- IPv6: peers at IPv6 addresses\n- Tor (.onion): onion peers, reached through the Tor service\nWith only Tor checked, every connection goes through Tor and DNS lookups are turned off.',
     ),
     default: ALL_ONLYNETS,
     values: ONLYNET_VALUES,
@@ -267,7 +270,9 @@ export const fullConfigSpec = InputSpec.of({
   // ── Mempool & Relay ───────────────────────────────────────────────────────
   maxmempool: Value.number({
     name: i18n('Max Mempool Size'),
-    description: i18n('Maximum mempool memory usage in MB.'),
+    description: i18n(
+      'Memory for unconfirmed transactions. When it is full, the lowest-fee transactions are dropped first.',
+    ),
     required: false,
     default: null,
     min: 5,
@@ -279,7 +284,7 @@ export const fullConfigSpec = InputSpec.of({
   minrelaytxfee: Value.number({
     name: i18n('Minimum Relay Fee'),
     description: i18n(
-      'Minimum fee rate (BCH/kB) for relaying transactions. Must be above 0; Bitcoin Cash Node refuses to start with 0.',
+      'Transactions paying a lower fee rate are not relayed or kept in the mempool. Must be above 0; BCHN refuses to start with 0.',
     ),
     required: false,
     default: null,
@@ -401,7 +406,7 @@ function fileToForm(
     rpcservertimeout,
     rpcthreads,
     rpcworkqueue,
-    prune,
+    prune: prune ?? 0,
     maxmempool,
     minrelaytxfee,
     mempoolexpiry,
@@ -483,7 +488,9 @@ function formToFile(
     rpcservertimeout: rpcservertimeout ?? undefined,
     rpcthreads: rpcthreads ?? undefined,
     rpcworkqueue: rpcworkqueue ?? undefined,
-    prune: prune && prune > 0 ? prune : undefined,
+    // BCHN refuses to start with a prune target from 2 to 549.
+    prune:
+      !prune || prune < 0 ? undefined : prune === 1 ? 1 : Math.max(prune, 550),
     maxmempool: maxmempool ?? undefined,
     minrelaytxfee:
       minrelaytxfee && minrelaytxfee > 0 ? minrelaytxfee : undefined,

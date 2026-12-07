@@ -7,10 +7,10 @@ import {
   Network,
   GetBlockchainInfo,
   GetPeerInfo,
+  mainMounts,
 } from './utils'
 import { bitcoinConfFile } from './fileModels/bitcoin.conf'
 import { storeJson } from './fileModels/store.json'
-import { mainMounts } from './mounts'
 import { i18n } from './i18n'
 
 export { mainMounts }
@@ -78,7 +78,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const externalip: (string | undefined)[] =
     ((bitcoinConf?.raw as Record<string, unknown> | undefined)?.externalip as
-      (string | undefined)[] | undefined) ?? []
+      | (string | undefined)[]
+      | undefined) ?? []
 
   // ── Tor mode selection ─────────────────────────────────────────────────────
   // tor-startos exposes SOCKS5 on TCP 9050 but its control interface is a
