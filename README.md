@@ -270,7 +270,7 @@ The `rpcauth` entries surviving is what stops a restore from breaking every depe
 
 ## Upstream Updates
 
-`check-upstream.yml` looks for a new Bitcoin Cash Node release on GitLab daily. When one appears, `scripts/auto-bump.sh` sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, updates the image tag in the manifest and the version in the store description, commits the bump straight to `master`, and the workflow dispatches Tag and Release, which builds and publishes the new version. If `current.ts` carries a migration, the script first moves that version into its own file in `startos/versions/` and registers it, so the migration still runs for users coming from below it. Package-only fixes bump the revision after the colon by hand.
+`check-upstream.yml` looks for a new Bitcoin Cash Node release on GitLab daily. When one appears and its `mainnet/bitcoin-cash-node` image is on Docker Hub (the image can lag the GitLab release by weeks; until then the run does nothing), `scripts/auto-bump.sh` sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, updates the image tag in the manifest and the version in the store description, commits the bump straight to `master`, and the workflow dispatches Tag and Release, which builds and publishes the new version. If `current.ts` carries a migration, the script first moves that version into its own file in `startos/versions/` and registers it, so the migration still runs for users coming from below it. Package-only fixes bump the revision after the colon by hand.
 
 ---
 

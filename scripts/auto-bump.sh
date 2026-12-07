@@ -37,6 +37,12 @@ if [ "$HIGHEST" = "$CURRENT_UPSTREAM" ]; then
   echo "::warning::Tag $TAG is older than the packaged version $CURRENT_UPSTREAM — refusing to downgrade"
   exit 0
 fi
+# GitLab tags a release before Docker Hub has its image; a bump without the
+# image cannot be packed, so wait for it and let the next daily run retry.
+if ! curl -fsS -o /dev/null "https://hub.docker.com/v2/repositories/mainnet/bitcoin-cash-node/tags/v${UPSTREAM}"; then
+  echo "mainnet/bitcoin-cash-node:v${UPSTREAM} is not on Docker Hub yet — not bumping"
+  exit 0
+fi
 NEW_VERSION="${UPSTREAM}:0"
 echo "Bumping $CURRENT_VERSION -> $NEW_VERSION"
 
