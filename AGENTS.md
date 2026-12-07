@@ -55,7 +55,8 @@ near-replica of that copy: every difference must be one of those listed below.
   older version keeps its own file in `startos/versions/` only while its
   migration must still run for users coming from below it.
   Never change the upstream part by hand; a new upstream starts at `:0` (the
-  auto-bump does this). The revision is bumped only when the maintainer
+  auto-bump does this, and first moves a `current.ts` that carries a migration
+  into its own version file). The revision is bumped only when the maintainer
   decides — never for alignment, template, docs, CI or archive changes. `ALLOW_DOWNGRADE` stays `false` unless a
   release is known to be reversible.
 - **`assets/` vs `archive/`:** `assets/` is packed into the s9pk as a whole, so
