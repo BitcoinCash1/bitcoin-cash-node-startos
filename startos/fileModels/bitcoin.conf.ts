@@ -311,7 +311,7 @@ export const fullConfigSpec = InputSpec.of({
   expire: Value.toggle({
     name: i18n('Software Expiry'),
     description: i18n(
-      'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade may no longer follow the network. Services that use this node then stop working. On chipnet, which activates upgrades six months early, every BCHN 29.x release reached that point on 15 November 2026. Turn this off to keep the RPC running, and update BCHN as soon as a newer release is available.',
+      'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade no longer follows the network. Services that use this node then stop working. Turning this off brings the RPC back, but the node still cannot follow the new rules: update BCHN as soon as a release with the upgrade is available.',
     ),
     default: true,
   }),

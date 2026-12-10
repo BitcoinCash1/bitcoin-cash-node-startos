@@ -176,7 +176,7 @@ export default {
     173: 'Información de ejecución del nodo',
     174: 'El nodo no respondió a las solicitudes RPC. Puede que aún se esté iniciando.',
     175: 'Caducidad del software',
-    176: 'BCHN desactiva su RPC cuando se activa la siguiente actualización de la red, porque una versión sin esa actualización puede dejar de seguir a la red. Los servicios que usan este nodo dejan entonces de funcionar. En chipnet, que activa las actualizaciones seis meses antes, todas las versiones 29.x de BCHN llegaron a ese punto el 15 de noviembre de 2026. Desactiva esta opción para mantener el RPC en marcha, y actualiza BCHN en cuanto haya una versión más reciente.',
+    176: 'BCHN desactiva su RPC cuando se activa la siguiente actualización de la red, porque una versión sin esa actualización deja de seguir a la red. Los servicios que usan este nodo dejan entonces de funcionar. Desactivar esta opción recupera el RPC, pero el nodo sigue sin poder seguir las nuevas reglas: actualiza BCHN en cuanto haya una versión con la actualización.',
     177: 'Esta versión de BCHN ha caducado y ha desactivado su RPC. Actualiza BCHN o desactiva Caducidad del software en Ajustes del nodo.',
   },
   de_DE: {
@@ -354,7 +354,7 @@ export default {
     173: 'Laufzeitinformationen des Knotens',
     174: 'Der Knoten hat nicht auf RPC-Anfragen geantwortet. Möglicherweise startet er noch.',
     175: 'Software-Ablauf',
-    176: 'BCHN schaltet seine RPC-Schnittstelle ab, sobald das nächste Netzwerk-Upgrade aktiv wird, weil eine Version ohne dieses Upgrade dem Netzwerk möglicherweise nicht mehr folgt. Dienste, die diesen Knoten nutzen, funktionieren dann nicht mehr. Auf Chipnet, wo Upgrades sechs Monate früher aktiv werden, haben alle BCHN-29.x-Versionen diesen Punkt am 15. November 2026 erreicht. Schalten Sie diese Option aus, damit die RPC-Schnittstelle weiterläuft, und aktualisieren Sie BCHN, sobald eine neuere Version verfügbar ist.',
+    176: 'BCHN schaltet seine RPC-Schnittstelle ab, sobald das nächste Netzwerk-Upgrade aktiv wird, weil eine Version ohne dieses Upgrade dem Netzwerk nicht mehr folgt. Dienste, die diesen Knoten nutzen, funktionieren dann nicht mehr. Wenn Sie diese Option ausschalten, ist die RPC-Schnittstelle wieder da, aber der Knoten kann den neuen Regeln weiterhin nicht folgen: Aktualisieren Sie BCHN, sobald eine Version mit dem Upgrade verfügbar ist.',
     177: 'Diese BCHN-Version ist abgelaufen und hat ihre RPC-Schnittstelle abgeschaltet. Aktualisieren Sie BCHN oder schalten Sie Software-Ablauf in den Knoteneinstellungen aus.',
   },
   pl_PL: {
@@ -532,7 +532,7 @@ export default {
     173: 'Informacje o działaniu węzła',
     174: 'Węzeł nie odpowiedział na żądania RPC. Może się jeszcze uruchamiać.',
     175: 'Wygasanie oprogramowania',
-    176: 'BCHN wyłącza swoje RPC, gdy aktywuje się następna aktualizacja sieci, ponieważ wersja bez tej aktualizacji może przestać podążać za siecią. Usługi korzystające z tego węzła przestają wtedy działać. Na chipnecie, który aktywuje aktualizacje sześć miesięcy wcześniej, wszystkie wersje BCHN 29.x osiągnęły ten moment 15 listopada 2026. Wyłącz tę opcję, aby RPC dalej działało, i zaktualizuj BCHN, gdy tylko pojawi się nowsza wersja.',
+    176: 'BCHN wyłącza swoje RPC, gdy aktywuje się następna aktualizacja sieci, ponieważ wersja bez tej aktualizacji przestaje podążać za siecią. Usługi korzystające z tego węzła przestają wtedy działać. Wyłączenie tej opcji przywraca RPC, ale węzeł nadal nie może stosować nowych reguł: zaktualizuj BCHN, gdy tylko pojawi się wersja z tą aktualizacją.',
     177: 'Ta wersja BCHN wygasła i wyłączyła swoje RPC. Zaktualizuj BCHN albo wyłącz Wygasanie oprogramowania w Ustawieniach węzła.',
   },
   fr_FR: {
@@ -710,7 +710,7 @@ export default {
     173: "Informations d'exécution du nœud",
     174: "Le nœud n'a pas répondu aux requêtes RPC. Il est peut-être encore en cours de démarrage.",
     175: 'Expiration du logiciel',
-    176: "BCHN désactive son RPC lorsque la prochaine mise à niveau du réseau s'active, car une version qui ne la contient pas peut ne plus suivre le réseau. Les services qui utilisent ce nœud cessent alors de fonctionner. Sur chipnet, qui active les mises à niveau six mois plus tôt, toutes les versions 29.x de BCHN ont atteint ce point le 15 novembre 2026. Désactivez cette option pour garder le RPC actif, et mettez BCHN à jour dès qu'une version plus récente est disponible.",
+    176: "BCHN désactive son RPC lorsque la prochaine mise à niveau du réseau s'active, car une version qui ne la contient pas ne suit plus le réseau. Les services qui utilisent ce nœud cessent alors de fonctionner. Désactiver cette option rétablit le RPC, mais le nœud ne peut toujours pas suivre les nouvelles règles : mettez BCHN à jour dès qu'une version contenant la mise à niveau est disponible.",
     177: 'Cette version de BCHN a expiré et a désactivé son RPC. Mettez BCHN à jour, ou désactivez Expiration du logiciel dans Paramètres du nœud.',
   },
 } satisfies Record<string, LangDict>

@@ -119,12 +119,15 @@ before an activation date is the whole of what you need to do. What each upgrade
 changes is in the upstream release notes, linked above.
 
 Each BCHN release also expires when the next upgrade activates. From then on it
-keeps syncing but turns off its RPC, so Fulcrum BCH, BCH Explorer and the mining
+keeps running but turns off its RPC, so Fulcrum BCH, BCH Explorer and the mining
 pools stop working, and the **RPC** health check says the release has expired.
-Update BCHN when that happens. If no newer release exists yet — on **chipnet**,
-which activates upgrades six months early, every BCHN 29.x release expired on
-15 November 2026 — turn off **Node Settings → Software Expiry** to keep the RPC
-running.
+Update BCHN when that happens. Turning off **Node Settings → Software Expiry**
+brings the RPC back, but an outdated release still cannot follow the new rules.
+
+**Chipnet:** the 2027 upgrade, including CHIP-2025-03 Faster Blocks, activated on
+chipnet on 15 November 2026, and no released BCHN implements it yet. A chipnet
+node stops at the last block before the upgrade and serves that stale chain. Until
+BCHN ships a release with the upgrade, use Knuth for chipnet.
 
 ## Limitations
 

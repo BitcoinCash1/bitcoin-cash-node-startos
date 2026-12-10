@@ -192,7 +192,7 @@ const dict = {
   'Node Runtime Info': 173,
   'The node did not answer RPC requests. It may still be starting.': 174,
   'Software Expiry': 175,
-  'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade may no longer follow the network. Services that use this node then stop working. On chipnet, which activates upgrades six months early, every BCHN 29.x release reached that point on 15 November 2026. Turn this off to keep the RPC running, and update BCHN as soon as a newer release is available.': 176,
+  'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade no longer follows the network. Services that use this node then stop working. Turning this off brings the RPC back, but the node still cannot follow the new rules: update BCHN as soon as a release with the upgrade is available.': 176,
   'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.': 177,
 } as const
 
