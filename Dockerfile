@@ -1,44 +1,57 @@
-# Bitcoin Cash Node from the official release binaries.
+# TEST BUILD ONLY - never merge to master.
 #
-# Same layout as the mainnet/bitcoin-cash-node image (Debian trixie-slim plus
-# the release tarball), built here because that image is not published for
-# every release. The tarball checksums are pinned from SHA256SUMS.<version>.asc,
-# which scripts/auto-bump.sh accepts only when two BCHN maintainers' signatures
-# verify against scripts/bchn-signing-keys.asc.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+# Bitcoin Cash Node built from source at merge request !2184 (CHIP-2025-03
+# Faster Blocks), which chipnet activated on 2026-11-15. No BCHN release has
+# it yet, so release 29.2.0 stops at chipnet block 332,811. Master keeps
+# building from the signed official release; this branch exists only so a
+# test server can follow chipnet until BCHN ships the upgrade.
+#
+# The source is pinned by commit hash, which fixes its content.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS builder
 
-ARG BCHN_VERSION=29.2.0
-ARG BCHN_SHA256_X86_64=23bbe9ff749136a9b832a2a59023ce76a5391322c1ea2f4f24b5b91f035081bc
-ARG BCHN_SHA256_AARCH64=27e177e5a07dc78c2c0d18798ea2e3925111955509ecdc476e828e7ce8f46383
-# Redeclared without a default on purpose: a default would shadow the value
-# buildx injects for each target.
-ARG TARGETARCH
+ARG BCHN_REPO=https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node.git
+ARG BCHN_COMMIT=0b1be7d9a9def49c799ffb214df68b9a4e0201a5
+ARG BUILD_JOBS=10
 
-# e2fsprogs provides chattr for the nocow oneshot in main.ts; libatomic1 is
-# the one shared library the release binaries need beyond the slim base.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates curl e2fsprogs libatomic1 && \
+    apt-get install -y --no-install-recommends ca-certificates git build-essential cmake ninja-build python3 \
+      libboost-chrono-dev libboost-filesystem-dev libboost-test-dev libboost-thread-dev \
+      libevent-dev libminiupnpc-dev libnatpmp-dev libssl-dev libzmq3-dev libgmp-dev zlib1g-dev \
+      libdb5.3-dev libdb5.3++-dev pkg-config && \
     rm -rf /var/lib/apt/lists/*
 
 RUN set -eu; \
-    case "${TARGETARCH}" in \
-      amd64) arch=x86_64; sha="${BCHN_SHA256_X86_64}" ;; \
-      arm64) arch=aarch64; sha="${BCHN_SHA256_AARCH64}" ;; \
-      *) echo "BCHN publishes no linux binary for ${TARGETARCH}" >&2; exit 1 ;; \
-    esac; \
-    name="bitcoin-cash-node-${BCHN_VERSION}-${arch}-linux-gnu.tar.gz"; \
-    curl -fL --retry 6 --retry-delay 5 --retry-all-errors -o "/tmp/${name}" \
-      "https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/download/v${BCHN_VERSION}/${name}"; \
-    echo "${sha}  /tmp/${name}" | sha256sum -c -; \
-    tar -xzf "/tmp/${name}" -C /tmp; \
-    install -m 0755 \
-      "/tmp/bitcoin-cash-node-${BCHN_VERSION}/bin/bitcoind" \
-      "/tmp/bitcoin-cash-node-${BCHN_VERSION}/bin/bitcoin-cli" \
-      "/tmp/bitcoin-cash-node-${BCHN_VERSION}/bin/bitcoin-tx" \
-      "/tmp/bitcoin-cash-node-${BCHN_VERSION}/bin/bitcoin-wallet" \
-      /usr/local/bin/; \
-    rm -rf /tmp/*; \
-    bitcoind -version | head -1
+    git init -q /src; cd /src; \
+    git fetch -q --depth 1 "${BCHN_REPO}" "${BCHN_COMMIT}"; \
+    git checkout -q FETCH_HEAD; \
+    test "$(git rev-parse HEAD)" = "${BCHN_COMMIT}"
+
+RUN set -eu; \
+    mkdir /src/build; cd /src/build; \
+    cmake -GNinja .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/bchn \
+      -DBUILD_BITCOIN_QT=OFF -DBUILD_BITCOIN_SEEDER=OFF -DENABLE_MAN=OFF \
+      -DBUILD_BITCOIN_WALLET=ON -DBUILD_BITCOIN_ZMQ=ON; \
+    ninja -j"${BUILD_JOBS}" bitcoind bitcoin-cli bitcoin-tx bitcoin-wallet; \
+    mkdir -p /opt/bchn/bin; \
+    install -m 0755 src/bitcoind src/bitcoin-cli src/bitcoin-tx src/bitcoin-wallet /opt/bchn/bin/; \
+    strip /opt/bchn/bin/*; \
+    # The runtime stage installs the packages that own each linked library.
+    ldd /opt/bchn/bin/* | awk '/=> \//{print $3}' | xargs -n1 basename | sort -u \
+      | while read -r lib; do dpkg -S "*/${lib}" | cut -d: -f1; done | sort -u > /opt/bchn/runtime-packages; \
+    test -s /opt/bchn/runtime-packages; \
+    cat /opt/bchn/runtime-packages
+
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+
+COPY --from=builder /opt/bchn/runtime-packages /tmp/runtime-packages
+# e2fsprogs provides chattr for the nocow oneshot in main.ts.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates e2fsprogs $(cat /tmp/runtime-packages) && \
+    rm -rf /var/lib/apt/lists/* /tmp/runtime-packages
+COPY --from=builder /opt/bchn/bin/ /usr/local/bin/
+RUN set -eu; for b in bitcoind bitcoin-cli bitcoin-tx bitcoin-wallet; do \
+      ! ldd "/usr/local/bin/${b}" | grep 'not found'; done; \
+    bitcoind -version > /tmp/version; head -1 /tmp/version; rm /tmp/version
 
 ENV BITCOIN_DATA=/data
 RUN mkdir -p /data

@@ -9,9 +9,10 @@ import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '29.2.0:1',
+  version: '29.2.1:0',
   releaseNotes: {
-    en_US: `- Updates Bitcoin Cash Node to 29.2.0.
+    en_US: `- TEST BUILD: Bitcoin Cash Node built from merge request !2184 (Faster Blocks, commit 0b1be7d9), so a chipnet node follows the 2027 upgrade. Not an official BCHN release; for test servers only.
+- Updates Bitcoin Cash Node to 29.2.0.
 - New Node Settings → Software Expiry. Each BCHN release turns off its RPC when the next network upgrade activates, which stops every service that uses this node; turning the setting off brings the RPC back, and the RPC health check now says when a release has expired. On chipnet, the 2027 upgrade (Faster Blocks) activated on 15 November 2026 and no BCHN release follows it yet, so a chipnet node stays at the last block before it until BCHN ships one.
 - The Excessive Block Size setting is removed: BCHN 29.2.0 no longer has it and will not start with it set, so a saved value is cleared.
 - Services that use this node, such as Fulcrum BCH, BCH Explorer and the BCH mining pools, now read its network and RPC login from a separate shared location, without access to its blockchain data or configuration. Update those services too.
