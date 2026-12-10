@@ -7,10 +7,10 @@ import {
   Network,
   GetBlockchainInfo,
   GetPeerInfo,
+  mainMounts,
 } from './utils'
 import { bitcoinConfFile } from './fileModels/bitcoin.conf'
 import { storeJson } from './fileModels/store.json'
-import { mainMounts } from './mounts'
 import { i18n } from './i18n'
 
 export { mainMounts }
@@ -78,7 +78,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const externalip: (string | undefined)[] =
     ((bitcoinConf?.raw as Record<string, unknown> | undefined)?.externalip as
-      (string | undefined)[] | undefined) ?? []
+      | (string | undefined)[]
+      | undefined) ?? []
 
   // ── Tor mode selection ─────────────────────────────────────────────────────
   // tor-startos exposes SOCKS5 on TCP 9050 but its control interface is a
@@ -198,15 +199,24 @@ export const main = sdk.setupMain(async ({ effects }) => {
         fn: async () => {
           try {
             const res = await rpcCall('getrpcinfo')
-            return res.exitCode === 0
-              ? {
-                  message: i18n('BCHN RPC Interface is ready'),
-                  result: 'success',
-                }
-              : {
-                  message: i18n('The BCHN RPC Interface is not ready'),
-                  result: 'starting',
-                }
+            if (res.exitCode === 0)
+              return {
+                message: i18n('BCHN RPC Interface is ready'),
+                result: 'success',
+              }
+            // Past its expiry date (see Software Expiry) BCHN keeps running
+            // but answers every RPC call with "RPC is disabled".
+            if (String(res.stderr).includes('RPC is disabled'))
+              return {
+                message: i18n(
+                  'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.',
+                ),
+                result: 'failure',
+              }
+            return {
+              message: i18n('The BCHN RPC Interface is not ready'),
+              result: 'starting',
+            }
           } catch {
             return {
               message: i18n('The BCHN RPC Interface is not ready'),

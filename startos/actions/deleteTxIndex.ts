@@ -1,6 +1,5 @@
 import { sdk } from '../sdk'
-import { mainMounts } from '../mounts'
-import { rootDir } from '../utils'
+import { rootDir, mainMounts } from '../utils'
 import { i18n } from '../i18n'
 
 export const deleteTxIndex = sdk.Action.withoutInput(
@@ -24,11 +23,9 @@ export const deleteTxIndex = sdk.Action.withoutInput(
       mainMounts,
       'delete-txindex',
       async (sub) => {
-        await sub.exec(
-          ['rm', '-rf', `${rootDir}/indexes/txindex`],
-          undefined,
-          null,
-        )
+        await sub.exec(['rm', '-rf', `${rootDir}/indexes/txindex`], {
+          timeout: null,
+        })
       },
     )
     return {

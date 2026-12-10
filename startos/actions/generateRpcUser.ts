@@ -58,7 +58,7 @@ export const generateRpcUser = sdk.Action.withInput(
     )
     await bitcoinConfFile.merge(effects, {
       raw: { ...conf?.raw, rpcauth: [...filtered, rpcauth] },
-    } as any)
+    })
 
     return {
       version: '1' as const,
@@ -70,6 +70,7 @@ export const generateRpcUser = sdk.Action.withInput(
         copyable: true,
         qr: false,
         masked: false,
+        launchable: false,
       },
     }
   },

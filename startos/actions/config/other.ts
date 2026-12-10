@@ -23,6 +23,7 @@ export const otherConfig = sdk.Action.withInput(
     dbbatchsize: true,
     blocknotify: true,
     wallet: true,
+    expire: true,
   }),
   async ({ effects: _effects }) => bitcoinConfFile.read().once(),
   async ({ effects, input }) => {

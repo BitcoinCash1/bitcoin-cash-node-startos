@@ -1,19 +1,28 @@
 # Updating the upstream version
 
-This package wraps the official **Bitcoin Cash Node** Docker image published by the
-`mainnet` organization on Docker Hub (`mainnet/bitcoin-cash-node`). "Upstream" here
-means the BCHN project itself, which the image tracks tag-for-tag.
+This package installs the official **Bitcoin Cash Node** release binaries in its
+`Dockerfile`. "Upstream" here means the BCHN project itself.
 
 ## Determining the upstream version
 
-- **Bitcoin Cash Node** ([bitcoin-cash-node on GitLab](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node)) — check the latest release tag on the [releases page](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node/-/releases), or confirm the matching image tag exists on [Docker Hub](https://hub.docker.com/r/mainnet/bitcoin-cash-node/tags).
+- **Bitcoin Cash Node** ([bitcoin-cash-node on GitLab](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node)) — check the latest release tag on the [releases page](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node/-/releases).
 
-  The current pin lives in `startos/manifest/index.ts` at
-  `images['bitcoin-cash-node'].source.dockerTag` (the tag after the `:` in
-  `mainnet/bitcoin-cash-node:<tag>`).
+  The current pin is `ARG BCHN_VERSION=` in the `Dockerfile`.
 
 ## Applying the bump
 
-1. Bump `dockerTag` in `startos/manifest/index.ts` to `mainnet/bitcoin-cash-node:v<new version>`.
-2. Update `version` (and reset the downstream revision to `0`) in `startos/versions/current.ts` to the new upstream version — e.g. `30.0.0:0`. Spin off a historical version file only if the bump needs a migration (see [Versions](https://docs.start9.com/packaging/versions.html)).
-3. Update the version references in `README.md` and `instructions.md` (the `v29.0.0` mentions and the May 2026 upgrade notes if they no longer apply).
+`scripts/auto-bump.sh v<new version>` does the whole bump (`DRY_RUN=1` commits
+locally without pushing). By hand:
+
+1. Fetch the release's `SHA256SUMS.<version>.asc.<signer>` files from
+   `https://gitlab.com/bitcoin-cash-node/announcements/-/tree/master/release-sigs/<version>`.
+2. Verify them against `scripts/bchn-signing-keys.asc` in a throwaway keyring
+   (`GNUPGHOME=$(mktemp -d) gpg --import scripts/bchn-signing-keys.asc`, then
+   `gpg --decrypt <file>`); use them only when at least two maintainers signed the same sums.
+3. Set `BCHN_VERSION`, `BCHN_SHA256_X86_64` and `BCHN_SHA256_AARCH64` in the
+   `Dockerfile` from the `x86_64-linux-gnu.tar.gz` and `aarch64-linux-gnu.tar.gz` lines.
+4. Set `version` in `startos/versions/current.ts` to `<new version>:0`, and the
+   version in `startos/manifest/i18n.ts`.
+5. Read the release notes for removed or renamed options: BCHN refuses to start
+   with an unknown option in `bitcoin.conf`, so strip a removed one in
+   `formToFile` and in the migration (29.2.0 removed `excessiveblocksize`).

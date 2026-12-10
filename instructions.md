@@ -13,9 +13,10 @@ page covers what is specific to running it on StartOS.
 - A full BCH node — downloads, verifies, and relays the entire blockchain, then stays in sync.
 - A **JSON-RPC interface** on port 8332 that other StartOS services (Fulcrum BCH, BCH
   Explorer, mining pools) and external wallets connect to.
-- **ZeroMQ** block and transaction notifications on ports 28332/28333 for services
-  that subscribe to them, on by default and switchable under **Node Settings**.
-  Double Spend Proof (DSP) ZMQ streams on ports 28334/28335 are always active.
+- **ZeroMQ** block and transaction notifications on ports 28332/28333 for other
+  services on your server that subscribe to them, on by default and switchable under
+  **Node Settings**. Double Spend Proof (DSP) ZMQ streams on ports 28334/28335 are
+  always active. Apps on other devices cannot subscribe.
 - **Tor** support — when Tor is installed, BCHN routes outbound peer connections through
   Tor. A hybrid mode (clearnet + onion) runs by default; restrict to onion-only under
   **RPC & Peers Settings** if you want a fully private node.
@@ -51,12 +52,12 @@ Settings are actions on the service page, organized into four:
 - **Node Settings** — transaction index (`txindex`), pruning, ZeroMQ notifications,
   mempool persistence, database cache/batch size, block-notify script, and wallet
   files. `txindex` is required by Fulcrum BCH and BCH Explorer and is incompatible
-  with pruning — enabling pruning turns it off.
+  with pruning — enabling pruning turns it off. **Software Expiry** is on by
+  default: see Network upgrades below.
 - **RPC & Peers Settings** — RPC timeout, threads, and work-queue depth; maximum
   connections (default 125); upload target; bloom-filter serving; allowed networks;
   and manual peers (`addnode`).
-- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0), expiry,
-  and excessive block size (default 32 MB).
+- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0) and expiry.
 
 ## Tor networking
 
@@ -65,6 +66,8 @@ peers over Tor (when Tor is installed). To go fully Tor-only, set **RPC & Peers
 Settings → Allowed Networks** to **Tor (.onion)** only — BCHN then disables DNS
 seeds and routes everything through Tor. In that mode, add at least one `.onion`
 peer under **Add Peers**, since DNS seeds are off.
+
+If you publish the **Peer** interface through StartTunnel to keep your home IP private, send BCHN's outbound traffic through that tunnel too. Connections BCHN opens itself to clearnet peers otherwise leave through your home router, so those peers see your home IP. While BCHN is Tor-only, this doesn't apply. If you use the tunnel for another reason, such as a port your router can't forward, there is nothing to change.
 
 For inbound onion connectivity (being reachable from Tor): open **Interfaces →
 Peer Interface → Add Onion Service** in StartOS. This creates a hidden service
@@ -105,6 +108,8 @@ Beyond the four configuration actions above, the service exposes:
 | 28334 | TCP      | ZMQ DSP hash notifications (always on)       |
 | 28335 | TCP      | ZMQ DSP raw tx notifications (always on)     |
 
+The ZMQ ports (28332–28335) are reachable only by other services on this server.
+
 ## Network upgrades
 
 Bitcoin Cash activates consensus changes on a schedule, and a node that has not
@@ -112,6 +117,17 @@ been updated stops following the main chain once one activates. Keep this servic
 updated — StartOS will offer the new version as it is packaged, and applying it
 before an activation date is the whole of what you need to do. What each upgrade
 changes is in the upstream release notes, linked above.
+
+Each BCHN release also expires when the next upgrade activates. From then on it
+keeps running but turns off its RPC, so Fulcrum BCH, BCH Explorer and the mining
+pools stop working, and the **RPC** health check says the release has expired.
+Update BCHN when that happens. Turning off **Node Settings → Software Expiry**
+brings the RPC back, but an outdated release still cannot follow the new rules.
+
+**Chipnet:** the 2027 upgrade, including CHIP-2025-03 Faster Blocks, activated on
+chipnet on 15 November 2026, and no released BCHN implements it yet. A chipnet
+node stops at the last block before the upgrade and serves that stale chain. Until
+BCHN ships a release with the upgrade, use Knuth for chipnet.
 
 ## Limitations
 
