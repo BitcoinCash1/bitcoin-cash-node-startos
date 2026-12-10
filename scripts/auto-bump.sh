@@ -8,7 +8,8 @@
 # starts at package revision 0), resets ALLOW_DOWNGRADE to false, moves a
 # current version that carries a migration into its own file in
 # startos/versions/ (registered in index.ts), updates the
-# image tag in the manifest and the version in the store description, then
+# release and its signed checksums in the Dockerfile and the version in the
+# store description, then
 # commits the bump to master; Check Upstream then dispatches Tag and Release.
 #
 # DRY_RUN=1 edits and commits locally but skips the push.
@@ -22,7 +23,6 @@ fi
 UPSTREAM="${TAG#v}"
 CURRENT_FILE=startos/versions/current.ts
 INDEX_FILE=startos/versions/index.ts
-MANIFEST=startos/manifest/index.ts
 DESCRIPTION=startos/manifest/i18n.ts
 
 CURRENT_VERSION=$(sed -nE "s/^[[:space:]]*version:[[:space:]]*'([^']+)'.*/\1/p" "$CURRENT_FILE" | head -1)
@@ -37,12 +37,49 @@ if [ "$HIGHEST" = "$CURRENT_UPSTREAM" ]; then
   echo "::warning::Tag $TAG is older than the packaged version $CURRENT_UPSTREAM — refusing to downgrade"
   exit 0
 fi
-# GitLab tags a release before Docker Hub has its image; a bump without the
-# image cannot be packed, so wait for it and let the next daily run retry.
-if ! curl -fsS -o /dev/null "https://hub.docker.com/v2/repositories/mainnet/bitcoin-cash-node/tags/v${UPSTREAM}"; then
-  echo "mainnet/bitcoin-cash-node:v${UPSTREAM} is not on Docker Hub yet — not bumping"
+# The Dockerfile installs the official release tarballs. Their checksums are
+# taken only from a SHA256SUMS that at least two BCHN maintainers signed with
+# keys pinned in scripts/bchn-signing-keys.asc (BCHN's own
+# contrib/gitian-signing/pubkeys.txt). GitLab tags a release before its
+# signatures are published, so a release without them waits for the next run.
+REQUIRED_SIGNERS=2
+SIG_DIR="release-sigs/${UPSTREAM}"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+export GNUPGHOME="$WORK/gnupg"
+mkdir -m 700 "$GNUPGHOME"
+gpg --batch --quiet --import scripts/bchn-signing-keys.asc
+
+SIG_FILES=$(curl -fsS "https://gitlab.com/api/v4/projects/bitcoin-cash-node%2Fannouncements/repository/tree?path=${SIG_DIR}&per_page=100" \
+  | python3 -c "import json,sys; [print(e['name']) for e in json.load(sys.stdin) if e['type']=='blob' and e['name'].startswith('SHA256SUMS.')]" || true)
+if [ -z "$SIG_FILES" ]; then
+  echo "No signed SHA256SUMS for ${UPSTREAM} yet — not bumping"
   exit 0
 fi
+
+: > "$WORK/verified"
+for f in $SIG_FILES; do
+  curl -fsS -o "$WORK/$f" "https://gitlab.com/bitcoin-cash-node/announcements/-/raw/master/${SIG_DIR}/${f}" || continue
+  # Read the checksums from the signed text only, never from the raw file.
+  if gpg --batch --status-fd 3 --output "$WORK/$f.txt" --decrypt "$WORK/$f" 3>"$WORK/$f.status" 2>/dev/null; then
+    PRIMARY=$(awk '$2=="VALIDSIG" {print $NF}' "$WORK/$f.status" | head -1)
+    X86=$(awk -v n="bitcoin-cash-node-${UPSTREAM}-x86_64-linux-gnu.tar.gz" '$2==n {print $1}' "$WORK/$f.txt")
+    ARM=$(awk -v n="bitcoin-cash-node-${UPSTREAM}-aarch64-linux-gnu.tar.gz" '$2==n {print $1}' "$WORK/$f.txt")
+    if [ -n "$PRIMARY" ] && [ -n "$X86" ] && [ -n "$ARM" ]; then
+      echo "$PRIMARY $X86 $ARM" >> "$WORK/verified"
+      echo "Good signature on $f from $PRIMARY"
+    fi
+  fi
+done
+
+# Checksums that the most distinct maintainers signed, and how many signed them.
+read -r SIGNERS SHA_X86_64 SHA_AARCH64 < <(sort -u "$WORK/verified" \
+  | awk '{print $2, $3}' | sort | uniq -c | sort -rn | head -1) || true
+if [ "${SIGNERS:-0}" -lt "$REQUIRED_SIGNERS" ]; then
+  echo "::warning::Only ${SIGNERS:-0} maintainer signature(s) agree on the ${UPSTREAM} checksums; ${REQUIRED_SIGNERS} required — not bumping"
+  exit 0
+fi
+echo "${SIGNERS} maintainers signed the ${UPSTREAM} checksums"
 NEW_VERSION="${UPSTREAM}:0"
 echo "Bumping $CURRENT_VERSION -> $NEW_VERSION"
 
@@ -94,12 +131,16 @@ export const current = VersionInfo.of({{
 """)
 PY
 
-sed -i -E "s|mainnet/bitcoin-cash-node:v[0-9][^']*|mainnet/bitcoin-cash-node:v${UPSTREAM}|" "$MANIFEST"
+sed -i -E \
+  -e "s|^ARG BCHN_VERSION=.*|ARG BCHN_VERSION=${UPSTREAM}|" \
+  -e "s|^ARG BCHN_SHA256_X86_64=.*|ARG BCHN_SHA256_X86_64=${SHA_X86_64}|" \
+  -e "s|^ARG BCHN_SHA256_AARCH64=.*|ARG BCHN_SHA256_AARCH64=${SHA_AARCH64}|" \
+  Dockerfile
 sed -i -E "s|\(BCHN\) v[0-9][0-9.]*|(BCHN) v${UPSTREAM}|" "$DESCRIPTION"
 
 git config user.name "github-actions[bot]"
 git config user.email "github-actions[bot]@users.noreply.github.com"
-git add startos/versions "$MANIFEST" "$DESCRIPTION"
+git add startos/versions Dockerfile "$DESCRIPTION"
 git commit -m "feat: bump Bitcoin Cash Node to upstream v${UPSTREAM} (${NEW_VERSION})"
 
 if [ "${DRY_RUN:-0}" = "1" ]; then

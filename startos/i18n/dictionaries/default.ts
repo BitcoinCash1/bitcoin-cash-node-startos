@@ -67,8 +67,6 @@ const dict = {
   'Transactions paying a lower fee rate are not relayed or kept in the mempool. Must be above 0; BCHN refuses to start with 0.': 60,
   'Mempool Expiry': 61,
   'Hours before unconfirmed transactions are evicted.': 62,
-  'Excessive Block Size': 63,
-  'Max accepted block size in bytes. BCHN default: 32000000 (32 MB).': 64,
   'Block Notify Script': 65,
   'Execute this shell command when a new block is received. Use %s as a placeholder for the block hash.': 66,
   'Wallet Files': 67,
@@ -78,7 +76,7 @@ const dict = {
   'Automatically configure bitcoin.conf for the needs of another service': 70,
   // actions/config/mempool.ts
   'Mempool & Block Policy': 71,
-  'Configure mempool size, relay fees, expiry, and excessive block size.': 72,
+  'Configure mempool size, relay fees and expiry.': 72,
   Configuration: 73,
   // actions/config/network.ts
   Network: 74,
@@ -193,6 +191,9 @@ const dict = {
   'How much of the blockchain this node has verified': 172,
   'Node Runtime Info': 173,
   'The node did not answer RPC requests. It may still be starting.': 174,
+  'Software Expiry': 175,
+  'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade may no longer follow the network. Services that use this node then stop working. On chipnet, which activates upgrades six months early, every BCHN 29.x release reached that point on 15 November 2026. Turn this off to keep the RPC running, and update BCHN as soon as a newer release is available.': 176,
+  'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.': 177,
 } as const
 
 /**

@@ -57,7 +57,7 @@ export const shape = z.looseObject({
   minrelaytxfee: iniNumber,
   mempoolexpiry: iniNumber,
   persistmempool: iniBoolean,
-  excessiveblocksize: iniNumber,
+  expire: iniBoolean,
   doublespendproof: iniBoolean,
   dbcache: iniNumber,
   dbbatchsize: iniNumber,
@@ -307,22 +307,14 @@ export const fullConfigSpec = InputSpec.of({
     placeholder: '336',
   }),
 
-  // ── Block Policy ──────────────────────────────────────────────────────────
-  excessiveblocksize: Value.number({
-    name: i18n('Excessive Block Size'),
-    description: i18n(
-      'Max accepted block size in bytes. BCHN default: 32000000 (32 MB).',
-    ),
-    required: false,
-    default: null,
-    min: 1000000,
-    max: null,
-    integer: true,
-    units: 'bytes',
-    placeholder: '32000000',
-  }),
-
   // ── Advanced ──────────────────────────────────────────────────────────────
+  expire: Value.toggle({
+    name: i18n('Software Expiry'),
+    description: i18n(
+      'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade may no longer follow the network. Services that use this node then stop working. On chipnet, which activates upgrades six months early, every BCHN 29.x release reached that point on 15 November 2026. Turn this off to keep the RPC running, and update BCHN as soon as a newer release is available.',
+    ),
+    default: true,
+  }),
   blocknotify: Value.text({
     name: i18n('Block Notify Script'),
     description: i18n(
@@ -374,7 +366,7 @@ function fileToForm(
     maxmempool,
     minrelaytxfee,
     mempoolexpiry,
-    excessiveblocksize,
+    expire,
     dbcache,
     dbbatchsize,
     blocknotify,
@@ -410,7 +402,7 @@ function fileToForm(
     maxmempool,
     minrelaytxfee,
     mempoolexpiry,
-    excessiveblocksize,
+    expire: expire ?? true,
     dbcache,
     dbbatchsize,
     blocknotify: blocknotify ?? undefined,
@@ -438,7 +430,7 @@ function formToFile(
     maxmempool,
     minrelaytxfee,
     mempoolexpiry,
-    excessiveblocksize,
+    expire,
     dbcache,
     dbbatchsize,
     blocknotify,
@@ -495,12 +487,15 @@ function formToFile(
     minrelaytxfee:
       minrelaytxfee && minrelaytxfee > 0 ? minrelaytxfee : undefined,
     mempoolexpiry: mempoolexpiry ?? undefined,
-    excessiveblocksize: excessiveblocksize ?? undefined,
-    // Bitcoin Cash Node 23.1.0 removed these options, and an unknown option
-    // stops it from starting. The shape is loose, so a stale conf would carry
-    // them through `...raw`; strip them on every write.
+    // Written only when turned off; BCHN's own default is expire=1.
+    expire: expire === false ? false : undefined,
+    // Bitcoin Cash Node removed these options (23.1.0 the limits, 29.2.0
+    // excessiveblocksize), and an unknown option stops it from starting. The
+    // shape is loose, so a stale conf would carry them through `...raw`; strip
+    // them on every write.
     limitancestorcount: undefined,
     limitdescendantcount: undefined,
+    excessiveblocksize: undefined,
     dbcache: dbcache ?? undefined,
     dbbatchsize: dbbatchsize ?? undefined,
     blocknotify: blocknotify ?? undefined,

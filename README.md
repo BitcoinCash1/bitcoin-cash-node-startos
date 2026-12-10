@@ -36,13 +36,15 @@
 
 ## Image and Container Runtime
 
-One upstream image, consumed unmodified.
+One image, built by the `Dockerfile` from BCHN's official release binaries.
 
-| Property      | Value                                                           |
-| ------------- | --------------------------------------------------------------- |
-| Image         | `mainnet/bitcoin-cash-node`                                     |
-| Architectures | x86_64, aarch64 (both native)                                   |
-| Command       | `bitcoind`, with the network-dependent settings passed as flags |
+| Property      | Value                                                                          |
+| ------------- | ------------------------------------------------------------------------------ |
+| Image         | `Dockerfile`: Debian trixie-slim plus the `<version>-<arch>-linux-gnu` tarball |
+| Architectures | x86_64, aarch64 (both native)                                                  |
+| Command       | `bitcoind`, with the network-dependent settings passed as flags                |
+
+**The binaries are BCHN's own, unmodified.** The image has the same layout as `mainnet/bitcoin-cash-node`, which is not published for every release (29.2.0 has none). The Dockerfile pins each tarball's sha256, taken from a `SHA256SUMS` that two BCHN maintainers signed (see Upstream Updates); a download that does not match fails the build. It adds `e2fsprogs` for the `chattr` the startup oneshot runs.
 
 | Subcontainer | Purpose                                                                       |
 | ------------ | ----------------------------------------------------------------------------- |
@@ -175,6 +177,7 @@ The transaction index, ZeroMQ, pruning, mempool persistence, and database perfor
 - **Repeat safety:** idempotent.
 - **The one hard conflict:** pruning and the transaction index are mutually exclusive. Enabling pruning turns the index off, and anything depending on it — Fulcrum, an explorer — stops being able to look up arbitrary transactions.
 - **Prune Target is 0 (off), 1 (prune only through the `pruneblockchain` RPC), or a target of at least 550 MiB.** BCHN refuses to start with 2–549, so the package writes any such value as 550. Turning pruning off again on a pruned node makes BCHN refuse to start until **Reindex Blockchain** runs, which downloads the whole chain again.
+- **Software Expiry** maps to BCHN's `expire` option; only `expire=0` is ever written. BCHN sets each release to expire when the next network upgrade activates (`upgrade2027ActivationTime`: 15 May 2027 on mainnet and the other test networks, 15 November 2026 on chipnet). From 30 days before, it logs a warning every hour; once expired it answers every RPC call with "RPC is disabled" while it keeps syncing, so every dependent stops working. The "RPC" health check reports this case by name. Turning it off is what BCHN's own message asks for; the real fix is a BCHN release with the next upgrade.
 - **Turning ZeroMQ off disables forwarding on ports 28332 and 28333.** Their allocated bridge addresses remain, but connections to them fail.
 
 ### RPC & Peers Settings — Configuration
@@ -186,7 +189,7 @@ Connection limits, allowed networks, external addresses, and added nodes.
 
 ### Mempool & Block Policy — Configuration
 
-Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.conf`; applies on the next start. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`. The ancestor/descendant limit options are not offered: BCHN removed them in 23.1.0 and refuses to start with either set, so any leftover value is stripped from `bitcoin.conf` on every write, as well as once by the migration.
+Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; applies on the next start. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`. Options BCHN removed are not offered — the ancestor/descendant limits (23.1.0) and `excessiveblocksize` (29.2.0) — and BCHN refuses to start with any of them set, so a leftover value is stripped from `bitcoin.conf` on every write, as well as once by the migration.
 
 ### Credentials — three actions
 
@@ -222,13 +225,13 @@ None. This package raises no tasks, so the service is never held on a prompt and
 
 Five checks. Two probe the node, and three report state that would otherwise be invisible.
 
-| Check              | Displayed as       | Method                                       |
-| ------------------ | ------------------ | -------------------------------------------- |
-| `primary`          | "RPC"              | `getrpcinfo` succeeds                        |
-| `sync-progress`    | "Blockchain Sync"  | `getblockchaininfo`                          |
-| `peer-connections` | "Peer Connections" | `getpeerinfo`, counting inbound and outbound |
-| `tor`              | "Tor"              | Tor's live package status plus the config    |
-| `clearnet`         | "Clearnet"         | Allowed networks plus advertised addresses   |
+| Check              | Displayed as       | Method                                                            |
+| ------------------ | ------------------ | ----------------------------------------------------------------- |
+| `primary`          | "RPC"              | `getrpcinfo` succeeds; fails by name when the release has expired |
+| `sync-progress`    | "Blockchain Sync"  | `getblockchaininfo`                                               |
+| `peer-connections` | "Peer Connections" | `getpeerinfo`, counting inbound and outbound                      |
+| `tor`              | "Tor"              | Tor's live package status plus the config                         |
+| `clearnet`         | "Clearnet"         | Allowed networks plus advertised addresses                        |
 
 **Sync is not reported from `initialblockdownload` alone.** A node at the tip — and regtest permanently — can report that flag true while verification progress is already complete, which would display a nonsensical "Syncing 100%". The check requires both the flag _and_ progress genuinely below completion before it says syncing.
 
@@ -270,7 +273,7 @@ The `rpcauth` entries surviving is what stops a restore from breaking every depe
 
 ## Upstream Updates
 
-`check-upstream.yml` looks for a new Bitcoin Cash Node release on GitLab daily. When one appears and its `mainnet/bitcoin-cash-node` image is on Docker Hub (the image can lag the GitLab release by weeks; until then the run does nothing), `scripts/auto-bump.sh` sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, updates the image tag in the manifest and the version in the store description, commits the bump straight to `master`, and the workflow dispatches Tag and Release, which builds and publishes the new version. If `current.ts` carries a migration, the script first moves that version into its own file in `startos/versions/` and registers it, so the migration still runs for users coming from below it. Package-only fixes bump the revision after the colon by hand.
+`check-upstream.yml` looks for a new Bitcoin Cash Node release on GitLab daily. `scripts/auto-bump.sh` then needs the release's signed checksums from `gitlab.com/bitcoin-cash-node/announcements` (`release-sigs/<version>/SHA256SUMS.<version>.asc.<signer>`): it verifies every signature against `scripts/bchn-signing-keys.asc` (BCHN's `contrib/gitian-signing/pubkeys.txt`) and goes on only when at least two maintainers signed the same x86_64 and aarch64 checksums. Until then the run does nothing. It sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, writes the version and both checksums into the `Dockerfile` and the version into the store description, and commits the bump to `master`. The push goes through `scripts/with-deploy-key.sh` with the write deploy key in the `AUTO_BUMP_DEPLOY_KEY` secret, because the branch ruleset rejects a `GITHUB_TOKEN` push; that push starts Tag and Release, which builds and publishes the new version. If `current.ts` carries a migration, the script first moves that version into its own file in `startos/versions/` and registers it, so the migration still runs for users coming from below it. Package-only fixes bump the revision after the colon by hand.
 
 ---
 
@@ -278,7 +281,7 @@ The `rpcauth` entries surviving is what stops a restore from breaking every depe
 
 ```yaml
 package_id: bitcoincashd # note: the title is "Bitcoin Cash Node (BCHN)"
-image: mainnet/bitcoin-cash-node
+image: Dockerfile # official BCHN release tarball, sha256 pinned from maintainer-signed SHA256SUMS
 architectures:
   - x86_64
   - aarch64

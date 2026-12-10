@@ -48,7 +48,9 @@ near-replica of that copy: every difference must be one of those listed below.
   rebase or force-push. Take their side for packaging, layout, docs and CI;
   keep only the deliberate differences below.
 - **Branches:** `master` is released — every push to it runs Tag and Release,
-  and so does the upstream bot's dispatch after an auto-bump.
+  including the auto-bump's deploy-key push. The ruleset on `master` rejects a
+  `GITHUB_TOKEN` push even with `github-actions[bot]` named on it; only admins
+  and deploy keys bypass it.
   `next` is kept on purpose: Start9's Sync Next workflow mirrors `master` into
   it, so do not delete it.
 - **Versions:** `<upstream>:<revision>` in `startos/versions/current.ts`; an
@@ -81,4 +83,4 @@ near-replica of that copy: every difference must be one of those listed below.
   byte-identical to it unless a difference is listed below. When the template,
   SDK or CLI moves, update every package. Where the template and the
   Start9-Community copy disagree, the template wins.
-- **Deliberate differences from Start9-Community:** newer upstream BCHN; fixes Start9 lacks (`minrelaytxfee` must be above 0 and is only written when set, the ancestor/descendant limit options removed upstream in 23.1.0 are stripped on every config write as well as by the migration, RPC health calls retry); translations in `startos/i18n/` (Spanish, German, Polish and French, as in the hello-world template; Start9-Community's copy has none); `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` + `scripts/auto-bump.sh` (GitLab releases, commits the bump to `master` and dispatches Tag and Release; `tagAndRelease.yml` accepts that dispatch); `dependabot.yml`; `session-link-guard.yml`; `rpcShape`/`RpcJson` exported from `startos/fileModels/rpc.json.ts`; `startos/fileModels/README.md`; `archive/`; the matching README/instructions notes.
+- **Deliberate differences from Start9-Community:** newer upstream BCHN, built by the `Dockerfile` from the official release tarballs (sha256 pinned from maintainer-signed `SHA256SUMS`, keys in `scripts/bchn-signing-keys.asc`) because `mainnet/bitcoin-cash-node` is not published for every release; the Software Expiry toggle (`expire`) and the "RPC" check naming an expired release; fixes Start9 lacks (`minrelaytxfee` must be above 0 and is only written when set, the options BCHN removed (ancestor/descendant limits in 23.1.0, `excessiveblocksize` in 29.2.0) are stripped on every config write as well as by the migration, RPC health calls retry); translations in `startos/i18n/` (Spanish, German, Polish and French, as in the hello-world template; Start9-Community's copy has none); `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` + `scripts/auto-bump.sh` (GitLab releases plus two maintainer signatures; commits the bump to `master` through `scripts/with-deploy-key.sh`, whose push starts Tag and Release); `dependabot.yml`; `session-link-guard.yml`; `rpcShape`/`RpcJson` exported from `startos/fileModels/rpc.json.ts`; `startos/fileModels/README.md`; `archive/`; the matching README/instructions notes.

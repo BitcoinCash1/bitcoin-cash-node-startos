@@ -12,6 +12,8 @@ export const current = VersionInfo.of({
   version: '29.2.0:1',
   releaseNotes: {
     en_US: `- Updates Bitcoin Cash Node to 29.2.0.
+- New Node Settings → Software Expiry. Each BCHN release turns off its RPC when the next network upgrade activates, which stops every service that uses this node; on chipnet every 29.x release did so on 15 November 2026. Turn it off to keep the RPC running. The RPC health check now says when a release has expired.
+- The Excessive Block Size setting is removed: BCHN 29.2.0 no longer has it and will not start with it set, so a saved value is cleared.
 - Services that use this node, such as Fulcrum BCH, BCH Explorer and the BCH mining pools, now read its network and RPC login from a separate shared location, without access to its blockchain data or configuration. Update those services too.
 - ZeroMQ notifications are no longer reachable from your local network; services on this server still receive them.
 - A new install generates its RPC password with a cryptographically secure random generator.
@@ -19,6 +21,8 @@ export const current = VersionInfo.of({
 - Delete Test Network Data starts with no network selected, and several settings explain what each choice does.
 - Any leftover Ancestor Limit or Descendant Limit value is cleared, and a Prune Target from 2 to 549 is saved as 550 MiB, the smallest BCHN accepts. A node that would not start because of either starts again.`,
     es_ES: `- Actualiza Bitcoin Cash Node a la versión 29.2.0.
+- Nuevo ajuste Ajustes del nodo → Caducidad del software. Cada versión de BCHN desactiva su RPC cuando se activa la siguiente actualización de la red, lo que detiene todos los servicios que usan este nodo; en chipnet todas las versiones 29.x lo hicieron el 15 de noviembre de 2026. Desactívalo para mantener el RPC en marcha. La comprobación de estado del RPC ahora indica cuándo ha caducado una versión.
+- Se elimina el ajuste Tamaño de bloque excesivo: BCHN 29.2.0 ya no lo tiene y no arranca si está definido, así que se borra cualquier valor guardado.
 - Los servicios que usan este nodo, como Fulcrum BCH, BCH Explorer y los pools de minería de BCH, ahora leen su red y su acceso RPC desde una ubicación compartida aparte, sin acceso a sus datos de blockchain ni a su configuración. Actualiza también esos servicios.
 - Las notificaciones de ZeroMQ ya no son accesibles desde tu red local; los servicios de este servidor siguen recibiéndolas.
 - Una instalación nueva genera su contraseña RPC con un generador aleatorio criptográficamente seguro.
@@ -26,6 +30,8 @@ export const current = VersionInfo.of({
 - Borrar datos de redes de prueba empieza sin ninguna red seleccionada, y varios ajustes explican qué hace cada opción.
 - Se borra cualquier valor que quedara de Ancestor Limit o Descendant Limit, y un Objetivo de poda de 2 a 549 se guarda como 550 MiB, el mínimo que acepta BCHN. Un nodo que no arrancaba por alguno de ellos vuelve a arrancar.`,
     de_DE: `- Aktualisiert Bitcoin Cash Node auf Version 29.2.0.
+- Neu: Knoteneinstellungen → Software-Ablauf. Jede BCHN-Version schaltet ihre RPC-Schnittstelle ab, sobald das nächste Netzwerk-Upgrade aktiv wird, und damit jeden Dienst, der diesen Knoten nutzt; auf Chipnet geschah das bei allen 29.x-Versionen am 15. November 2026. Schalten Sie die Option aus, damit die RPC-Schnittstelle weiterläuft. Die RPC-Statusprüfung meldet jetzt, wenn eine Version abgelaufen ist.
+- Die Einstellung Übermäßige Blockgröße entfällt: BCHN 29.2.0 kennt sie nicht mehr und startet nicht, wenn sie gesetzt ist; ein gespeicherter Wert wird gelöscht.
 - Dienste, die diesen Knoten nutzen, etwa Fulcrum BCH, BCH Explorer und die BCH-Mining-Pools, lesen sein Netzwerk und seinen RPC-Zugang jetzt aus einem eigenen gemeinsamen Bereich, ohne Zugriff auf seine Blockchain-Daten oder seine Konfiguration. Aktualisieren Sie diese Dienste ebenfalls.
 - ZeroMQ-Benachrichtigungen sind nicht mehr aus Ihrem lokalen Netzwerk erreichbar; Dienste auf diesem Server erhalten sie weiterhin.
 - Eine Neuinstallation erzeugt ihr RPC-Passwort mit einem kryptografisch sicheren Zufallsgenerator.
@@ -33,6 +39,8 @@ export const current = VersionInfo.of({
 - Testnetzwerk-Daten löschen beginnt ohne ausgewähltes Netz, und mehrere Einstellungen erklären, was jede Auswahl bewirkt.
 - Ein verbliebener Wert für Ancestor Limit oder Descendant Limit wird gelöscht, und ein Pruning-Ziel von 2 bis 549 wird als 550 MiB gespeichert, das kleinste, das BCHN akzeptiert. Ein Knoten, der deshalb nicht startete, startet wieder.`,
     pl_PL: `- Aktualizuje Bitcoin Cash Node do wersji 29.2.0.
+- Nowe ustawienie Ustawienia węzła → Wygasanie oprogramowania. Każda wersja BCHN wyłącza swoje RPC, gdy aktywuje się następna aktualizacja sieci, co zatrzymuje wszystkie usługi korzystające z tego węzła; na chipnecie wszystkie wersje 29.x zrobiły to 15 listopada 2026. Wyłącz je, aby RPC dalej działało. Kontrola stanu RPC informuje teraz, kiedy wersja wygasła.
+- Usunięto ustawienie Nadmierny rozmiar bloku: BCHN 29.2.0 już go nie ma i nie uruchamia się, gdy jest ustawione, więc zapisana wartość zostaje usunięta.
 - Usługi korzystające z tego węzła, takie jak Fulcrum BCH, BCH Explorer i pule wydobywcze BCH, odczytują teraz jego sieć i dane logowania RPC z osobnego, wspólnego miejsca, bez dostępu do jego danych blockchaina i konfiguracji. Zaktualizuj również te usługi.
 - Powiadomienia ZeroMQ nie są już dostępne z sieci lokalnej; usługi na tym serwerze nadal je otrzymują.
 - Nowa instalacja generuje hasło RPC za pomocą kryptograficznie bezpiecznego generatora losowego.
@@ -40,6 +48,8 @@ export const current = VersionInfo.of({
 - Usuń dane sieci testowych zaczyna się bez zaznaczonej sieci, a kilka ustawień wyjaśnia, co oznacza każdy wybór.
 - Pozostała wartość Ancestor Limit lub Descendant Limit jest usuwana, a Cel przycinania od 2 do 549 jest zapisywany jako 550 MiB, najmniejsza wartość akceptowana przez BCHN. Węzeł, który z tego powodu się nie uruchamiał, znów się uruchamia.`,
     fr_FR: `- Met à jour Bitcoin Cash Node vers la version 29.2.0.
+- Nouveau réglage Paramètres du nœud → Expiration du logiciel. Chaque version de BCHN désactive son RPC lorsque la prochaine mise à niveau du réseau s'active, ce qui arrête tous les services qui utilisent ce nœud ; sur chipnet, toutes les versions 29.x l'ont fait le 15 novembre 2026. Désactivez-le pour garder le RPC actif. Le contrôle de santé du RPC indique désormais quand une version a expiré.
+- Le réglage Taille de bloc excessive est supprimé : BCHN 29.2.0 ne l'a plus et refuse de démarrer s'il est défini, donc une valeur enregistrée est effacée.
 - Les services qui utilisent ce nœud, comme Fulcrum BCH, BCH Explorer et les pools de minage BCH, lisent désormais son réseau et ses identifiants RPC depuis un emplacement partagé distinct, sans accès à ses données de blockchain ni à sa configuration. Mettez aussi ces services à jour.
 - Les notifications ZeroMQ ne sont plus accessibles depuis votre réseau local ; les services de ce serveur continuent de les recevoir.
 - Une nouvelle installation génère son mot de passe RPC avec un générateur aléatoire cryptographiquement sûr.
@@ -49,8 +59,9 @@ export const current = VersionInfo.of({
   },
   migrations: {
     // Repeats 29.0.0:13 for installs that skip it (29.2.0:0 and 29.0.0:14-17
-    // sort above it): BCHN rejects both keys, and the write also raises a
-    // prune target BCHN refuses and drops a zero relay fee.
+    // sort above it): BCHN rejects the two limit keys, and 29.2.0 also
+    // rejects excessiveblocksize. The write also raises a prune target BCHN
+    // refuses and drops a zero relay fee.
     up: async ({ effects }) => {
       await bitcoinConfFile.update(
         effects,
@@ -61,6 +72,7 @@ export const current = VersionInfo.of({
               ...conf.raw,
               limitancestorcount: undefined,
               limitdescendantcount: undefined,
+              excessiveblocksize: undefined,
             },
           },
       )

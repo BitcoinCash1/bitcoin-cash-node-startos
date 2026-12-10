@@ -199,15 +199,24 @@ export const main = sdk.setupMain(async ({ effects }) => {
         fn: async () => {
           try {
             const res = await rpcCall('getrpcinfo')
-            return res.exitCode === 0
-              ? {
-                  message: i18n('BCHN RPC Interface is ready'),
-                  result: 'success',
-                }
-              : {
-                  message: i18n('The BCHN RPC Interface is not ready'),
-                  result: 'starting',
-                }
+            if (res.exitCode === 0)
+              return {
+                message: i18n('BCHN RPC Interface is ready'),
+                result: 'success',
+              }
+            // Past its expiry date (see Software Expiry) BCHN keeps running
+            // but answers every RPC call with "RPC is disabled".
+            if (String(res.stderr).includes('RPC is disabled'))
+              return {
+                message: i18n(
+                  'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.',
+                ),
+                result: 'failure',
+              }
+            return {
+              message: i18n('The BCHN RPC Interface is not ready'),
+              result: 'starting',
+            }
           } catch {
             return {
               message: i18n('The BCHN RPC Interface is not ready'),

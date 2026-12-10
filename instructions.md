@@ -52,12 +52,12 @@ Settings are actions on the service page, organized into four:
 - **Node Settings** — transaction index (`txindex`), pruning, ZeroMQ notifications,
   mempool persistence, database cache/batch size, block-notify script, and wallet
   files. `txindex` is required by Fulcrum BCH and BCH Explorer and is incompatible
-  with pruning — enabling pruning turns it off.
+  with pruning — enabling pruning turns it off. **Software Expiry** is on by
+  default: see Network upgrades below.
 - **RPC & Peers Settings** — RPC timeout, threads, and work-queue depth; maximum
   connections (default 125); upload target; bloom-filter serving; allowed networks;
   and manual peers (`addnode`).
-- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0), expiry,
-  and excessive block size (default 32 MB).
+- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0) and expiry.
 
 ## Tor networking
 
@@ -117,6 +117,14 @@ been updated stops following the main chain once one activates. Keep this servic
 updated — StartOS will offer the new version as it is packaged, and applying it
 before an activation date is the whole of what you need to do. What each upgrade
 changes is in the upstream release notes, linked above.
+
+Each BCHN release also expires when the next upgrade activates. From then on it
+keeps syncing but turns off its RPC, so Fulcrum BCH, BCH Explorer and the mining
+pools stop working, and the **RPC** health check says the release has expired.
+Update BCHN when that happens. If no newer release exists yet — on **chipnet**,
+which activates upgrades six months early, every BCHN 29.x release expired on
+15 November 2026 — turn off **Node Settings → Software Expiry** to keep the RPC
+running.
 
 ## Limitations
 
