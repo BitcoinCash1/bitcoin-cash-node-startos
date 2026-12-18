@@ -102,7 +102,7 @@ Tor, and **only when the configuration actually uses it**.
 | An `.onion` external address is set, or onion is an allowed network | Tor `>=0.4.9.11:4`, running |
 | Neither                                                             | Not a dependency at all     |
 
-The dependency is derived from the config rather than from a toggle, which means it appears and disappears as the user changes their networking. Tor exports no interface of its own, so the package resolves its SOCKS proxy over the internal bridge with a fallback that holds the address stable while Tor is absent.
+The dependency is derived from the config rather than from a toggle, which means it appears and disappears as the user changes their networking. Tor exports no interface of its own, so the package resolves its SOCKS proxy over the internal bridge with a fallback that holds the address stable while Tor is absent. Only the port is taken from that bridge address; the host is the OS IP from `getOsIp`, because from start-sdk 5 the bridge address names `startos.internal`, and with `-dns=0` (onion-only) BCHN refuses a hostname in `-proxy` and `-onion`.
 
 That fallback is what makes it safe to pass `-onion` unconditionally: an unreachable proxy is a refused connection, not a start-up failure, and BCHN falls back to clearnet.
 
