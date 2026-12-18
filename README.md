@@ -252,7 +252,7 @@ The `main` volume is copied, with everything regenerable excluded:
 | `fee_estimates.dat`, `mempool.dat`   | Rebuilt from live traffic   |
 | `debug.log`                          | Log output                  |
 
-The patterns are unanchored, so they match both at the volume root, where mainnet keeps its data, and inside the directory BCHN gives every other network (`testnet3/`, `testnet4/`, `scalenet/`, `chipnet/`, `regtest/`). Each network's `wallets/` stays in the backup.
+The patterns are unanchored, so they match both at the volume root, where mainnet keeps its data, and inside the directory BCHN gives every other network (`testnet3/`, `testnet4/`, `scalenet/`, `chipnet/`, `regtest/`). Wallet files (`wallet.dat` or `wallets/`) stay in the backup, at the root and in each network directory.
 
 So the backup is the **configuration**, not the chain: `bitcoin.conf` with its `rpcauth` entries, and `store.json` with the chain selection and the initial credential.
 
