@@ -102,7 +102,7 @@ Tor, and **only when the configuration actually uses it**.
 | An `.onion` external address is set, or onion is an allowed network | Tor `>=0.4.9.11:4`, running |
 | Neither                                                             | Not a dependency at all     |
 
-The dependency is derived from the config rather than from a toggle, which means it appears and disappears as the user changes their networking. Tor exports no interface of its own, so the package resolves its SOCKS proxy over the internal bridge with a fallback that holds the address stable while Tor is absent.
+The dependency is derived from the config rather than from a toggle, which means it appears and disappears as the user changes their networking. Tor exports no interface of its own, so the package resolves its SOCKS proxy over the internal bridge with a fallback that holds the address stable while Tor is absent. Only the port is taken from that bridge address; the host is the OS IP from `getOsIp`, because from start-sdk 5 the bridge address names `startos.internal`, and with `-dns=0` (onion-only) BCHN refuses a hostname in `-proxy` and `-onion`.
 
 That fallback is what makes it safe to pass `-onion` unconditionally: an unreachable proxy is a refused connection, not a start-up failure, and BCHN falls back to clearnet.
 
@@ -247,9 +247,12 @@ The `main` volume is copied, with everything regenerable excluded:
 
 | Excluded                             | Why                         |
 | ------------------------------------ | --------------------------- |
-| `/blocks`, `/chainstate`, `/indexes` | Re-downloadable and derived |
-| `/peers.dat`, `/banlist.dat`         | Rediscovered from DNS seeds |
-| `/fee_estimates.dat`, `/mempool.dat` | Rebuilt from live traffic   |
+| `blocks/`, `chainstate/`, `indexes/` | Re-downloadable and derived |
+| `peers.dat`, `banlist.dat`           | Rediscovered from DNS seeds |
+| `fee_estimates.dat`, `mempool.dat`   | Rebuilt from live traffic   |
+| `debug.log`                          | Log output                  |
+
+The patterns are unanchored, so they match both at the volume root, where mainnet keeps its data, and inside the directory BCHN gives every other network (`testnet3/`, `testnet4/`, `scalenet/`, `chipnet/`, `regtest/`). Wallet files (`wallet.dat` or `wallets/`) stay in the backup, at the root and in each network directory.
 
 So the backup is the **configuration**, not the chain: `bitcoin.conf` with its `rpcauth` entries, and `store.json` with the chain selection and the initial credential.
 

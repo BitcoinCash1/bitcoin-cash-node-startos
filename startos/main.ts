@@ -49,7 +49,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // install/update/uninstall, so this .const() never restarts BCHN unless tor
   // lands on a different port (then one healing restart). A dead bridge
   // address is just connection-refused, so -onion is always safe to pass.
-  const torSocks = await sdk.host
+  const torBridge = await sdk.host
     .getBridgeAddress(effects, {
       packageId: 'tor',
       hostId: socksHostId,
@@ -57,6 +57,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
       fallbackPort: socksPort,
     })
     .const()
+  // Only the port is taken from the bridge address. From start-sdk 5 its host
+  // is the name startos.internal, and with -dns=0 (Tor only) BCHN refuses a
+  // name in -proxy and -onion, so the host is the OS IP.
+  const torSocks = `${await sdk.getOsIp(effects)}:${new URL(`socks5://${torBridge}`).port}`
 
   // Track Tor install/run state dynamically for the health check (no restart)
   let torInstalled = false

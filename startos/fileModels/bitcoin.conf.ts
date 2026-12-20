@@ -21,6 +21,10 @@ const iniNumber = z
     z.string().transform(Number),
     z.number(),
   ])
+  // A transform's output is not validated, so a non-numeric value would come
+  // through as NaN. z.number() rejects NaN and Infinity, and .catch() then
+  // falls back.
+  .pipe(z.number())
   .optional()
   .catch(undefined)
 
