@@ -1,18 +1,23 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '29.0.0:17',
+  version: '29.0.0:18',
   releaseNotes: {
-    en_US: `- ZeroMQ block notifications are no longer reachable from your local network; services on this server still receive them.
-- Services that use this node, such as Fulcrum BCH, BCH Explorer and the BCH mining pools, can now connect to it without access to its blockchain data or configuration, once they are updated too.`,
-    es_ES: `- Las notificaciones de bloques de ZeroMQ ya no son accesibles desde su red local; los servicios de este servidor siguen recibiéndolas.
-- Los servicios que usan este nodo, como Fulcrum BCH, BCH Explorer y los pools de minería de BCH, ahora pueden conectarse a él sin acceso a sus datos de blockchain ni a su configuración, una vez que también se actualicen.`,
-    de_DE: `- ZeroMQ-Blockbenachrichtigungen sind nicht mehr aus Ihrem lokalen Netzwerk erreichbar; Dienste auf diesem Server erhalten sie weiterhin.
-- Dienste, die diesen Knoten nutzen, etwa Fulcrum BCH, BCH Explorer und die BCH-Mining-Pools, können sich jetzt ohne Zugriff auf seine Blockchain-Daten oder seine Konfiguration mit ihm verbinden, sobald sie ebenfalls aktualisiert sind.`,
-    pl_PL: `- Powiadomienia ZeroMQ o blokach nie są już dostępne z sieci lokalnej; usługi na tym serwerze nadal je otrzymują.
-- Usługi korzystające z tego węzła, takie jak Fulcrum BCH, BCH Explorer i pule wydobywcze BCH, mogą teraz łączyć się z nim bez dostępu do jego danych blockchaina i konfiguracji, gdy również zostaną zaktualizowane.`,
-    fr_FR: `- Les notifications de blocs ZeroMQ ne sont plus accessibles depuis votre réseau local ; les services de ce serveur continuent de les recevoir.
-- Les services qui utilisent ce nœud, comme Fulcrum BCH, BCH Explorer et les pools de minage BCH, peuvent désormais s’y connecter sans accès à ses données de blockchain ni à sa configuration, une fois mis à jour eux aussi.`,
+    en_US: `- Backups now leave out the blockchain data and debug.log for every network (mainnet, testnet3, testnet4, scalenet, chipnet and regtest), while keeping bitcoin.conf, store.json and wallet files.
+- Numeric values read from bitcoin.conf are now validated after conversion so hand-edited invalid values fall back to defaults instead of NaN or Infinity.
+- Tor SOCKS proxy configuration now uses the OS IP so onion-only mode stays compatible with start-sdk 5.`,
+    es_ES: `- Las copias de seguridad ahora omiten los datos de blockchain y debug.log en todas las redes (mainnet, testnet3, testnet4, scalenet, chipnet y regtest), conservando bitcoin.conf, store.json y los archivos de cartera.
+- Los valores numéricos leídos de bitcoin.conf ahora se validan tras la conversión para que valores inválidos editados a mano vuelvan al valor predeterminado en lugar de NaN o Infinity.
+- La configuración del proxy SOCKS de Tor ahora usa la IP del sistema para mantener compatibilidad con start-sdk 5.`,
+    de_DE: `- Backups lassen nun die Blockchain-Daten und debug.log für jedes Netzwerk aus (mainnet, testnet3, testnet4, scalenet, chipnet und regtest) und behalten bitcoin.conf, store.json sowie Wallet-Dateien.
+- Aus bitcoin.conf gelesene Zahlenwerte werden nach der Umwandlung geprüft, sodass ungültige manuelle Werte auf Standardwerte zurückfallen statt NaN oder Infinity.
+- Die Tor-SOCKS-Konfiguration nutzt nun die OS-IP für Kompatibilität mit start-sdk 5.`,
+    pl_PL: `- Kopie zapasowe pomijają teraz dane blockchaina i debug.log dla każdej sieci (mainnet, testnet3, testnet4, scalenet, chipnet i regtest), zachowując bitcoin.conf, store.json i pliki portfeli.
+- Wartości liczbowe z bitcoin.conf są sprawdzane po konwersji, dzięki czemu błędne ręczne wpisy wracają do wartości domyślnych zamiast NaN lub Infinity.
+- Konfiguracja proxy SOCKS Tor używa teraz adresu IP systemu dla zgodności z start-sdk 5.`,
+    fr_FR: `- Les sauvegardes excluent désormais les données de blockchain et debug.log pour chaque réseau (mainnet, testnet3, testnet4, scalenet, chipnet et regtest), tout en conservant bitcoin.conf, store.json et les fichiers de portefeuille.
+- Les valeurs numériques lues depuis bitcoin.conf sont validées après conversion afin que les valeurs invalides reviennent aux défauts au lieu de NaN ou Infinity.
+- La configuration du proxy SOCKS Tor utilise désormais l’IP du système pour rester compatible avec start-sdk 5.`,
   },
   migrations: {
     up: async () => {},
