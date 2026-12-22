@@ -1,13 +1,14 @@
 import { sdk } from '../sdk'
-import { rootDir, mainMounts } from '../utils'
 import { i18n } from '../i18n'
+import { readNetwork } from '../fileModels/store.json'
+import { rootDir, mainMounts, networkDataVolumePath } from '../utils'
 
 export const deleteTxIndex = sdk.Action.withoutInput(
   'delete-tx-index',
   async ({ effects: _effects }) => ({
     name: i18n('Delete Transaction Index'),
     description: i18n(
-      'Delete a corrupted transaction index. The index will be rebuilt automatically on next startup if txindex is still enabled.',
+      'Delete a corrupted transaction index for the selected network. It rebuilds on the next startup if the transaction index is enabled.',
     ),
     warning: i18n(
       'The transaction index will be deleted. If txindex is enabled, it will be rebuilt on startup (this can take hours).',
@@ -17,13 +18,15 @@ export const deleteTxIndex = sdk.Action.withoutInput(
     visibility: 'enabled' as const,
   }),
   async ({ effects }) => {
+    const network = await readNetwork()
+    const index = networkDataVolumePath(network, 'indexes/txindex/')
     await sdk.SubContainer.withTemp(
       effects,
       { imageId: 'bitcoin-cash-node' },
       mainMounts,
       'delete-txindex',
       async (sub) => {
-        await sub.exec(['rm', '-rf', `${rootDir}/indexes/txindex`], {
+        await sub.execFail(['rm', '-rf', `${rootDir}${index}`], {
           timeout: null,
         })
       },
@@ -32,7 +35,8 @@ export const deleteTxIndex = sdk.Action.withoutInput(
       version: '1' as const,
       title: i18n('Transaction Index Deleted'),
       message: i18n(
-        'indexes/txindex has been removed. Enable txindex and restart to rebuild.',
+        'Restart with the transaction index enabled to rebuild it for ${network}.',
+        { network },
       ),
       result: null,
     }

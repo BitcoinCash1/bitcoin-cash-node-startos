@@ -1,3 +1,4 @@
+import { utils } from '@start9labs/start-sdk'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
 import { sdk } from './sdk'
 import {
@@ -44,23 +45,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
     })
   }
 
-  // Tor SOCKS over the bridge. The bridge address only changes when tor's
-  // binding does — with the 9050 fallback it stays constant across tor
-  // install/update/uninstall, so this .const() never restarts BCHN unless tor
-  // lands on a different port (then one healing restart). A dead bridge
-  // address is just connection-refused, so -onion is always safe to pass.
-  const torBridge = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
-  // Only the port is taken from the bridge address. From start-sdk 5 its host
-  // is the name startos.internal, and with -dns=0 (Tor only) BCHN refuses a
-  // name in -proxy and -onion, so the host is the OS IP.
-  const torSocks = `${await sdk.getOsIp(effects)}:${new URL(`socks5://${torBridge}`).port}`
+  const torBridge = sdk.host.getBridgeAddress(effects, {
+    packageId: 'tor',
+    hostId: socksHostId,
+    internalPort: socksPort,
+    fallbackPort: socksPort,
+  })
+  // Only an assigned port change restarts BCHN when the Tor binding changes.
+  const torPort = await utils.Watchable.combine(
+    effects,
+    [torBridge],
+    ([address]) => new URL(`socks5://${address}`).port,
+  ).const()
+  // BCHN requires a numeric proxy host when DNS is disabled.
+  const torSocks = `${await sdk.getOsIp(effects)}:${torPort}`
 
   // Track Tor install/run state dynamically for the health check (no restart)
   let torInstalled = false

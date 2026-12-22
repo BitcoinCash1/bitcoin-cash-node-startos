@@ -1,19 +1,27 @@
 import { sdk } from './sdk'
+import {
+  chainDataDirectories,
+  NETWORKS,
+  networkDataVolumePath,
+  peerListFile,
+} from './utils'
 
-// Unanchored, so each pattern matches at the volume root (mainnet) and inside
-// every other network's directory (testnet3/, chipnet/ and so on). Wallet
-// files (wallet.dat or wallets/) stay in the backup.
+const excludedNetworkEntries = [
+  ...chainDataDirectories,
+  peerListFile,
+  'banlist.dat',
+  'fee_estimates.dat',
+  'mempool.dat',
+  'debug.log',
+]
+
 export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
   sdk.Backups.ofVolumes('main').setOptions({
-    exclude: [
-      'blocks/',
-      'chainstate/',
-      'indexes/',
-      'peers.dat',
-      'banlist.dat',
-      'fee_estimates.dat',
-      'mempool.dat',
-      'debug.log',
-    ],
+    // Wallet directories can have the same names as chain data.
+    exclude: NETWORKS.flatMap((network) =>
+      excludedNetworkEntries.map((entry) =>
+        networkDataVolumePath(network, entry),
+      ),
+    ),
   }),
 )
