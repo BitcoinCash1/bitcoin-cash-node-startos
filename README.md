@@ -99,9 +99,9 @@ Tor, and **only when the configuration actually uses it**.
 | An `.onion` external address is set, or onion is an allowed network | Tor `>=0.4.9.11:4`, running |
 | Neither                                                             | Not a dependency at all     |
 
-The dependency is derived from the config rather than from a toggle, which means it appears and disappears as the user changes their networking. Tor exports no interface of its own, so the package resolves its SOCKS proxy over the internal bridge with a fallback that holds the address stable while Tor is absent. Only the port is taken from that bridge address; the host is the OS IP from `getOsIp`, because from start-sdk 5 the bridge address names `startos.internal`, and with `-dns=0` (onion-only) BCHN refuses a hostname in `-proxy` and `-onion`.
+The dependency follows the networking configuration. The package watches the Tor SOCKS port on the internal bridge and uses port 9050 while Tor is absent. It passes the bridge IP from `getOsIp`, since BCHN refuses a hostname in `-proxy` and `-onion` with `-dns=0`. Only a change in the port restarts BCHN when the Tor binding changes.
 
-That fallback is what makes it safe to pass `-onion` unconditionally: an unreachable proxy is a refused connection, not a start-up failure, and BCHN falls back to clearnet.
+An absent Tor proxy does not stop BCHN from starting. BCHN can still connect to clearnet peers if the configuration allows them.
 
 **Inbound onion comes from the Tor service, not from BCHN.** `-listenonion` is force-disabled, because BCHN would try to reach a Tor control port on TCP that the Tor package does not offer — it exposes a Unix socket instead. The onion address is published by attaching Tor to the Peer interface, which is the platform's own mechanism.
 
@@ -197,17 +197,17 @@ Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.co
 
 ### Maintenance — five actions
 
-| Action                   | Availability   | What it does                                        |
-| ------------------------ | -------------- | --------------------------------------------------- |
-| Reindex Blockchain       | any            | Re-verifies every block from genesis, then restarts |
-| Reindex Chainstate       | any            | Rebuilds the UTXO set from existing blocks          |
-| Delete Peer List         | `only-stopped` | Removes the cached peer list (`peers.dat`)          |
-| Delete Transaction Index | `only-stopped` | Removes the index so it rebuilds                    |
-| Delete Test Network Data | any            | Deletes data for selected test networks             |
+| Action                   | Availability   | What it does                                                 |
+| ------------------------ | -------------- | ------------------------------------------------------------ |
+| Reindex Blockchain       | any            | Re-verifies every block from genesis, then restarts          |
+| Reindex Chainstate       | any            | Rebuilds the UTXO set from existing blocks                   |
+| Delete Peer List         | `only-stopped` | Removes the selected network's cached peer list (`peers.dat`) |
+| Delete Transaction Index | `only-stopped` | Removes the selected network's transaction index             |
+| Delete Test Network Data | any            | Deletes blocks, chainstate, and indexes, not wallets         |
 
 - **Reindex Blockchain is the expensive one** — hours to days, and it must not be interrupted. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. Both set a one-shot flag and restart; the flag is cleared as it is consumed.
 - **Delete Transaction Index** is the targeted fix for a corrupted index. With the index still enabled, the next start rebuilds it, which takes hours but does not touch the chain.
-- **Delete Peer List** requires the service stopped, and the node rediscovers peers from DNS seeds afterwards.
+- **Delete Peer List** requires the service to be stopped. The node must rediscover peers after it starts.
 
 ### Auto-Configure — hidden
 
@@ -239,18 +239,16 @@ The sync and peer checks poll every 30 seconds normally and every 5 while starti
 
 ## Backups and Restore
 
-The `main` volume is copied, with everything regenerable excluded:
+The `main` volume is copied with these paths left out at the root of each network's data directory:
 
-| Excluded                             | Why                         |
-| ------------------------------------ | --------------------------- |
-| `blocks/`, `chainstate/`, `indexes/` | Re-downloadable and derived |
-| `peers.dat`, `banlist.dat`           | Rediscovered from DNS seeds |
-| `fee_estimates.dat`, `mempool.dat`   | Rebuilt from live traffic   |
-| `debug.log`                          | Log output                  |
+| Excluded                            | Contents                               |
+| ----------------------------------- | -------------------------------------- |
+| `blocks/`, `chainstate/`, `indexes/` | Downloaded or derived chain data       |
+| `peers.dat`, `banlist.dat`           | Peer addresses and bans                |
+| `fee_estimates.dat`, `mempool.dat`   | Fee estimates and pending transactions |
+| `debug.log`                         | Log output                             |
 
-The patterns are unanchored, so they match both at the volume root, where mainnet keeps its data, and inside the directory BCHN gives every other network (`testnet3/`, `testnet4/`, `scalenet/`, `chipnet/`, `regtest/`). Wallet files (`wallet.dat` or `wallets/`) stay in the backup, at the root and in each network directory.
-
-So the backup is the **configuration**, not the chain: `bitcoin.conf` with its `rpcauth` entries, and `store.json` with the chain selection and the initial credential.
+Mainnet uses the volume root; the other networks use `testnet3/`, `testnet4/`, `scalenet/`, `chipnet/`, and `regtest/`. The exclusions match those exact paths, not names inside wallet directories. The backup keeps `wallet.dat` and named wallets, along with `bitcoin.conf` and `store.json`.
 
 The `public` volume is not backed up: it is rewritten from `store.json` on every init, restore included.
 

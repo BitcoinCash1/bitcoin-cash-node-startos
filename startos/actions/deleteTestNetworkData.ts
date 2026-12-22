@@ -1,6 +1,12 @@
 import { sdk } from '../sdk'
-import { storeJson } from '../fileModels/store.json'
-import { rootDir, Network, mainMounts } from '../utils'
+import { readNetwork } from '../fileModels/store.json'
+import {
+  chainDataDirectories,
+  mainMounts,
+  NETWORKS,
+  networkDataVolumePath,
+  rootDir,
+} from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -8,9 +14,9 @@ const inputSpec = InputSpec.of({
   networks: Value.multiselect({
     name: 'Networks To Delete',
     description:
-      'Removes every block, chainstate and index of each selected network. Mainnet is never offered, and the network the node is set to is refused.\n- Testnet3: the legacy public test network\n- Testnet4: the lighter public test network\n- Scalenet: the high-throughput test network\n- Chipnet: the upgrade (CHIP) staging network\n- Regtest: the local test chain',
+      'Removes blocks, chainstate, and indexes for the selected networks. Wallets and mainnet data are kept. Switch away from a network before deleting its data.\n- Testnet3: the legacy public test network\n- Testnet4: the lighter public test network\n- Scalenet: the high-throughput test network\n- Chipnet: the upgrade (CHIP) staging network\n- Regtest: the local test chain',
     warning:
-      'This permanently deletes all blockchain data for the selected networks. You cannot undo this. Mainnet data is never affected.',
+      'This permanently deletes blockchain data for the selected networks. Wallets and mainnet data are kept.',
     default: [],
     minLength: 0,
     maxLength: null,
@@ -24,14 +30,6 @@ const inputSpec = InputSpec.of({
   }),
 })
 
-const testNetSubdirs: Record<string, string> = {
-  testnet3: 'testnet3',
-  testnet4: 'testnet4',
-  scalenet: 'scalenet',
-  chipnet: 'chipnet',
-  regtest: 'regtest',
-}
-
 export const deleteTestNetworkData = sdk.Action.withInput(
   'delete-test-network-data',
   async ({ effects: _effects }) => ({
@@ -39,7 +37,7 @@ export const deleteTestNetworkData = sdk.Action.withInput(
     description:
       'Delete blockchain data for one or more test networks (Testnet3, Testnet4, Scalenet, Chipnet, Regtest). This frees disk space without touching mainnet.',
     warning:
-      'All block data and chainstate for the selected networks will be permanently deleted. Mainnet is never affected.',
+      'Blocks, chainstate, and indexes will be permanently deleted. Wallets and mainnet data are kept.',
     allowedStatuses: 'any' as const,
     group: 'Maintenance',
     visibility: 'enabled' as const,
@@ -47,7 +45,10 @@ export const deleteTestNetworkData = sdk.Action.withInput(
   inputSpec,
   async ({ effects: _effects }) => ({ networks: [] }),
   async ({ effects, input }) => {
-    const networks = (input.networks ?? []).filter(Boolean) as string[]
+    const selected = input.networks ?? []
+    const networks = NETWORKS.filter(
+      (network) => network !== 'mainnet' && selected.includes(network),
+    )
     if (networks.length === 0) {
       return {
         version: '1' as const,
@@ -56,45 +57,33 @@ export const deleteTestNetworkData = sdk.Action.withInput(
         result: null,
       }
     }
-    const store = await storeJson.read().once()
-    const activeNetwork: Network = store?.network ?? 'mainnet'
-    const activeTestNet = activeNetwork !== 'mainnet' ? activeNetwork : null
-    if (activeTestNet && networks.includes(activeTestNet)) {
+    const network = await readNetwork()
+    if (networks.some((candidate) => candidate === network)) {
       return {
         version: '1' as const,
-        title: 'Cannot Delete Active Network',
-        message: `BCHN is currently running on ${activeTestNet}. Stop the service and switch to a different network before deleting its data.`,
+        title: 'Cannot Delete Selected Network',
+        message: `Switch from ${network} to a different network before deleting its data.`,
         result: null,
       }
     }
-    const removed: string[] = []
+    const paths = networks.flatMap((network) =>
+      chainDataDirectories.map(
+        (directory) => `${rootDir}${networkDataVolumePath(network, directory)}`,
+      ),
+    )
     await sdk.SubContainer.withTemp(
       effects,
       { imageId: 'bitcoin-cash-node' },
       mainMounts,
       'delete-test-net-data',
       async (sub) => {
-        for (const net of networks) {
-          const subdir = testNetSubdirs[net]
-          if (!subdir) continue
-          const dataPath = `${rootDir}/${subdir}`
-          const res = await sub.exec(['rm', '-rf', dataPath], { timeout: null })
-          if (res.exitCode === 0) removed.push(dataPath)
-        }
+        await sub.execFail(['rm', '-rf', ...paths], { timeout: null })
       },
     )
-    if (removed.length === 0) {
-      return {
-        version: '1' as const,
-        title: 'Nothing Removed',
-        message: 'The selected network data directories did not exist.',
-        result: null,
-      }
-    }
     return {
       version: '1' as const,
       title: 'Test Network Data Deleted',
-      message: `Removed: ${removed.join(', ')}. Mainnet data was not touched.`,
+      message: `Cleared blockchain data for ${networks.join(', ')}. Wallets and mainnet data were kept.`,
       result: null,
     }
   },

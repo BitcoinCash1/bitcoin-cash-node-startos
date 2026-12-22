@@ -21,6 +21,18 @@ export const NETWORKS = [
 ] as const
 export type Network = (typeof NETWORKS)[number]
 
+export const chainDataDirectories = [
+  'blocks/',
+  'chainstate/',
+  'indexes/',
+] as const
+export const peerListFile = 'peers.dat'
+
+/** A path rooted at the main volume. */
+export function networkDataVolumePath(network: Network, entry: string) {
+  return network === 'mainnet' ? `/${entry}` : `/${network}/${entry}`
+}
+
 export const networkPorts: Record<Network, { rpc: number; peer: number }> = {
   mainnet: { rpc: 8332, peer: 8333 },
   testnet3: { rpc: 18332, peer: 18333 },
