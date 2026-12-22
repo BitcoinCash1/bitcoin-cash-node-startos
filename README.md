@@ -203,7 +203,7 @@ Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.co
 | Reindex Chainstate       | any            | Rebuilds the UTXO set from existing blocks                   |
 | Delete Peer List         | `only-stopped` | Removes the selected network's cached peer list (`peers.dat`) |
 | Delete Transaction Index | `only-stopped` | Removes the selected network's transaction index             |
-| Delete Test Network Data | any            | Deletes blocks, chainstate, and indexes, not wallets         |
+| Delete Test Network Data | `only-stopped` | Deletes blocks, chainstate, and indexes, not wallets         |
 
 - **Reindex Blockchain is the expensive one** — hours to days, and it must not be interrupted. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. Both set a one-shot flag and restart; the flag is cleared as it is consumed.
 - **Delete Transaction Index** is the targeted fix for a corrupted index. With the index still enabled, the next start rebuilds it, which takes hours but does not touch the chain.
@@ -252,7 +252,7 @@ Mainnet uses the volume root; the other networks use `testnet3/`, `testnet4/`, `
 
 The `public` volume is not backed up: it is rewritten from `store.json` on every init, restore included.
 
-**A restored node re-syncs from scratch.** That is the deliberate trade — a backup measured in kilobytes rather than hundreds of gigabytes, at the cost of a full initial sync afterwards. Anything depending on this node's RPC is unusable until that completes, and if the transaction index is on it must rebuild as well.
+**A restored node re-syncs from scratch.** That is the deliberate trade — a backup measured in kilobytes rather than hundreds of gigabytes, at the cost of a full initial sync afterwards. Anything depending on this node's RPC is unusable until that completes, and if the transaction index is on it must rebuild as well. The stored sync status is cleared on restore, so dependent services see the node as unsynced until it has caught up.
 
 The `rpcauth` entries surviving is what stops a restore from breaking every dependent service and external wallet.
 
