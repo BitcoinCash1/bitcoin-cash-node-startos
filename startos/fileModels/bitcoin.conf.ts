@@ -395,7 +395,7 @@ function fileToForm(
     excessiveblocksize,
     dbcache,
     dbbatchsize,
-    blocknotify: blocknotify ?? undefined,
+    blocknotify: blocknotify || undefined,
     wallet: wallet?.filter((v): v is string => !!v) ?? [],
   }
 }

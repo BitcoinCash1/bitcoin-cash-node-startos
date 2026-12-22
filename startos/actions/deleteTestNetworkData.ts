@@ -38,7 +38,7 @@ export const deleteTestNetworkData = sdk.Action.withInput(
       'Delete blockchain data for one or more test networks (Testnet3, Testnet4, Scalenet, Chipnet, Regtest). This frees disk space without touching mainnet.',
     warning:
       'Blocks, chainstate, and indexes will be permanently deleted. Wallets and mainnet data are kept.',
-    allowedStatuses: 'any' as const,
+    allowedStatuses: 'only-stopped' as const,
     group: 'Maintenance',
     visibility: 'enabled' as const,
   }),
