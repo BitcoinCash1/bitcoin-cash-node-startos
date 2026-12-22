@@ -85,7 +85,7 @@ Beyond the four configuration actions above, the service exposes:
 - **Reindex Chainstate** — rebuild the UTXO set from stored block files.
 - **Delete Peer List** — remove the selected network's peer list. Stop the service first.
 - **Delete Transaction Index** — remove the selected network's transaction index. Stop the service first.
-- **Delete Test Network Data** — free disk space by deleting blocks, chainstate, and indexes from test networks. Switch away from a network before deleting its data. Wallets and mainnet data are kept.
+- **Delete Test Network Data** — free disk space by deleting blocks, chainstate, and indexes from test networks. Switch away from a network and stop the service before deleting its data. Wallets and mainnet data are kept.
 
 ## Ports
 
