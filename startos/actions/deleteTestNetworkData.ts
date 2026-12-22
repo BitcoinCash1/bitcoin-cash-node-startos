@@ -43,7 +43,7 @@ export const deleteTestNetworkData = sdk.Action.withInput(
     warning: i18n(
       'Blocks, chainstate, and indexes will be permanently deleted. Wallets and mainnet data are kept.',
     ),
-    allowedStatuses: 'any' as const,
+    allowedStatuses: 'only-stopped' as const,
     group: i18n('Maintenance'),
     visibility: 'enabled' as const,
   }),

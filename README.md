@@ -207,7 +207,7 @@ Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; applies on the ne
 | Reindex Chainstate       | any            | Rebuilds the UTXO set from existing blocks                    |
 | Delete Peer List         | `only-stopped` | Removes the selected network's cached peer list (`peers.dat`) |
 | Delete Transaction Index | `only-stopped` | Removes the selected network's transaction index              |
-| Delete Test Network Data | any            | Deletes blocks, chainstate, and indexes, not wallets          |
+| Delete Test Network Data | `only-stopped` | Deletes blocks, chainstate, and indexes, not wallets          |
 
 - **Reindex Blockchain is the expensive one** — hours to days, and it must not be interrupted. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. Both set a one-shot flag and restart; the flag is cleared as it is consumed.
 - **Delete Transaction Index** is the targeted fix for a corrupted index. With the index still enabled, the next start rebuilds it, which takes hours but does not touch the chain.
