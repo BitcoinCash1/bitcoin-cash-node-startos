@@ -4,7 +4,7 @@ import { NETWORKS } from '../utils'
 
 // Exported so dependents and other node packages publishing `rpc/rpc.json`
 // share one schema. Field names are part of the contract with dependents.
-export const rpcShape = z.object({
+export const rpcShape = z.looseObject({
   network: z.enum(NETWORKS),
   fullySynced: z.boolean(),
   rpcUser: z.string(),

@@ -110,7 +110,7 @@ export type GetMempoolInfo = {
 }
 
 export const mainMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'main',
+  volume: sdk.volumes.main,
   subpath: null,
   mountpoint: rootDir,
   readonly: false,

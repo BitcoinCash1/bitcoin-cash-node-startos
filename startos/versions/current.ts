@@ -9,23 +9,23 @@ import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '29.2.0:3',
+  version: '29.2.0:4',
   releaseNotes: {
-    en_US: `- Delete Test Network Data now removes only blocks, chainstate and indexes. Before, it removed the whole folder of the test network, wallets included. The service must be stopped first, so the node cannot write to the data that is being deleted.
-- Delete Peer List and Delete Transaction Index now act on the selected network. Before, they always acted on mainnet.
-- Backups now keep a wallet that has the same name as a blockchain folder, such as blocks. Before, that wallet was left out.`,
-    es_ES: `- Borrar datos de redes de prueba ahora elimina solo los bloques, el chainstate y los índices. Antes eliminaba toda la carpeta de la red de pruebas, incluidas las carteras. El servicio debe estar detenido, para que el nodo no escriba en los datos que se borran.
-- Al borrar la lista de pares o el índice de transacciones se modifica ahora la red seleccionada. Antes siempre se modificaba mainnet.
-- Las copias de seguridad conservan ahora una cartera que se llama igual que una carpeta de la blockchain, como blocks. Antes esa cartera quedaba fuera.`,
-    de_DE: `- Testnetzwerk-Daten löschen entfernt jetzt nur noch Blöcke, Chainstate und Indizes. Bisher wurde der ganze Ordner des Testnetzwerks gelöscht, einschließlich der Wallets. Der Dienst muss dafür gestoppt sein, damit der Knoten nicht in die Daten schreibt, die gelöscht werden.
-- Das Löschen der Peer-Liste oder des Transaktionsindex betrifft jetzt das ausgewählte Netzwerk. Bisher war immer Mainnet betroffen.
-- Sicherungen enthalten jetzt auch eine Wallet, die wie ein Blockchain-Ordner heißt, etwa blocks. Bisher fehlte diese Wallet.`,
-    pl_PL: `- Usuń dane sieci testowych usuwa teraz tylko bloki, chainstate i indeksy. Wcześniej usuwało cały folder sieci testowej, razem z portfelami. Usługa musi być zatrzymana, aby węzeł nie zapisywał do usuwanych danych.
-- Usunięcie listy peerów lub indeksu transakcji dotyczy teraz wybranej sieci. Wcześniej zawsze dotyczyło mainnetu.
-- Kopie zapasowe zachowują teraz portfel o takiej samej nazwie jak folder blockchaina, na przykład blocks. Wcześniej taki portfel był pomijany.`,
-    fr_FR: `- Supprimer les données des réseaux de test ne supprime plus que les blocs, le chainstate et les index. Auparavant, tout le dossier du réseau de test était supprimé, portefeuilles compris. Le service doit être arrêté, afin que le nœud n'écrive pas dans les données supprimées.
-- Supprimer la liste des pairs ou l'index des transactions agit désormais sur le réseau sélectionné. Auparavant, c'était toujours mainnet.
-- Les sauvegardes conservent désormais un portefeuille qui porte le même nom qu'un dossier de la blockchain, comme blocks. Auparavant, ce portefeuille était laissé de côté.`,
+    en_US: `- Fix: after restoring a backup, services that depend on BCHN are no longer told it is synced before it has caught up.
+- Blockchain data and debug logs that older versions left in an existing backup are removed at the next backup.
+- Requires StartOS 0.4.3 or newer.`,
+    es_ES: `- Corrección: tras restaurar una copia de seguridad, los servicios que dependen de BCHN ya no lo ven como sincronizado antes de que se haya puesto al día.
+- Los datos de la cadena de bloques y los registros de depuración que versiones anteriores dejaron en una copia existente se eliminan en la próxima copia.
+- Requiere StartOS 0.4.3 o posterior.`,
+    de_DE: `- Korrektur: Nach dem Wiederherstellen eines Backups gilt BCHN für abhängige Dienste nicht mehr als synchronisiert, bevor es aufgeholt hat.
+- Blockchain-Daten und Debug-Protokolle, die ältere Versionen in einem bestehenden Backup hinterlassen haben, werden beim nächsten Backup entfernt.
+- Erfordert StartOS 0.4.3 oder neuer.`,
+    pl_PL: `- Poprawka: po przywróceniu kopii zapasowej usługi zależne od BCHN nie widzą go już jako zsynchronizowanego, zanim nadrobi zaległości.
+- Dane łańcucha bloków i dzienniki debugowania pozostawione w istniejącej kopii przez starsze wersje są usuwane przy następnej kopii.
+- Wymaga StartOS 0.4.3 lub nowszego.`,
+    fr_FR: `- Correction : après la restauration d’une sauvegarde, les services qui dépendent de BCHN ne le voient plus comme synchronisé avant qu’il ait rattrapé son retard.
+- Les données de la blockchain et les journaux de débogage laissés dans une sauvegarde existante par d’anciennes versions sont supprimés à la prochaine sauvegarde.
+- Nécessite StartOS 0.4.3 ou plus récent.`,
   },
   migrations: {
     // Repeats 29.0.0:13 for installs that skip it (29.2.0:0 and 29.0.0:14-17

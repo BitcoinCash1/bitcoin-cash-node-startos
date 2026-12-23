@@ -256,7 +256,7 @@ Mainnet uses the volume root; the other networks use `testnet3/`, `testnet4/`, `
 
 The `public` volume is not backed up: it is rewritten from `store.json` on every init, restore included.
 
-**A restored node re-syncs from scratch.** That is the deliberate trade — a backup measured in kilobytes rather than hundreds of gigabytes, at the cost of a full initial sync afterwards. Anything depending on this node's RPC is unusable until that completes, and if the transaction index is on it must rebuild as well.
+**A restored node re-syncs from scratch.** That is the deliberate trade — a backup measured in kilobytes rather than hundreds of gigabytes, at the cost of a full initial sync afterwards. Anything depending on this node's RPC is unusable until that completes, and if the transaction index is on it must rebuild as well. The stored sync status is cleared on restore, so dependent services see the node as unsynced until it has caught up.
 
 The `rpcauth` entries surviving is what stops a restore from breaking every dependent service and external wallet.
 

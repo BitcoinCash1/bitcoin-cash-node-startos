@@ -7,11 +7,10 @@ itself belongs with its upstream project; follow the Bitcoin Cash Node
 
 ## Reporting a vulnerability
 
-Email your report privately, never in a public issue, pull request or discussion:
+Report privately, never in a public issue, pull request or discussion:
 
 - Email: online.omit531@aleeas.com
-- Or GitHub private vulnerability reporting on the BitcoinCash1 copy of this repository:
-  https://github.com/BitcoinCash1/bitcoin-cash-node-startos/security/advisories/new
+- Or report privately on GitHub: <https://github.com/BitcoinCash1/bitcoin-cash-node-startos/security/advisories/new>
 
 Include:
 

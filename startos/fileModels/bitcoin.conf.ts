@@ -409,7 +409,7 @@ function fileToForm(
     expire: expire ?? true,
     dbcache,
     dbbatchsize,
-    blocknotify: blocknotify ?? undefined,
+    blocknotify: blocknotify || undefined,
     wallet: wallet?.filter((v): v is string => !!v) ?? [],
   }
 }
