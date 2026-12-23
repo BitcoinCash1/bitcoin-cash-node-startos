@@ -8,8 +8,9 @@ export const deleteRpcUser = sdk.Action.withInput(
   async ({ effects: _effects }) => ({
     name: 'Delete RPC Users',
     description:
-      'Remove one or more rpcauth entries. Selected users will no longer be able to authenticate via RPC after the next restart.',
-    warning: 'Selected RPC users will lose access on next restart.',
+      'Remove one or more rpcauth entries. A running node restarts, and the selected users can no longer authenticate via RPC.',
+    warning:
+      'A running node restarts at once, and the selected RPC users lose access.',
     allowedStatuses: 'any' as const,
     group: 'Credentials',
     visibility: 'enabled' as const,
@@ -74,7 +75,7 @@ export const deleteRpcUser = sdk.Action.withInput(
     return {
       version: '1' as const,
       title: 'RPC Users Deleted',
-      message: `Removed: ${deleted}. Restart the node to apply.`,
+      message: `Removed: ${deleted}. A running node restarts by itself to apply this.`,
       result: null,
     }
   },

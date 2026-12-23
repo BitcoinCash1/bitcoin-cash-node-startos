@@ -84,9 +84,19 @@ function stringifyPrimitives(a: unknown): unknown {
     )
   } else if (typeof a === 'boolean') {
     return a ? 1 : 0
+  } else if (typeof a === 'number' && a > 0 && a < 0.000001) {
+    // JavaScript prints these as 5e-7, which BCHN refuses as an amount.
+    return a.toFixed(8)
   }
   return a
 }
+
+/**
+ * BCHN refuses to start with a relay fee of 0, which older releases could
+ * save, and with one that has more than 8 decimals.
+ */
+const relayFee = (fee: number | null | undefined) =>
+  Number(Math.max(fee ?? 0, 0).toFixed(8)) || undefined
 
 const { InputSpec, Value, List } = sdk
 
@@ -270,10 +280,10 @@ export const fullConfigSpec = InputSpec.of({
   minrelaytxfee: Value.number({
     name: 'Minimum Relay Fee',
     description:
-      'Transactions paying a lower fee rate are not relayed or kept in the mempool.',
+      'Transactions paying a lower fee rate are not relayed or kept in the mempool. Must be above 0; BCHN refuses to start with 0.',
     required: false,
     default: null,
-    min: 0,
+    min: 0.00000001,
     max: null,
     integer: false,
     units: 'BCH/kB',
@@ -390,12 +400,12 @@ function fileToForm(
     rpcworkqueue,
     prune: prune ?? 0,
     maxmempool,
-    minrelaytxfee,
+    minrelaytxfee: relayFee(minrelaytxfee),
     mempoolexpiry,
     excessiveblocksize,
     dbcache,
     dbbatchsize,
-    blocknotify: blocknotify || undefined,
+    blocknotify: blocknotify?.trim() || undefined,
     wallet: wallet?.filter((v): v is string => !!v) ?? [],
   }
 }
@@ -474,12 +484,14 @@ function formToFile(
     prune:
       !prune || prune < 0 ? undefined : prune === 1 ? 1 : Math.max(prune, 550),
     maxmempool: maxmempool ?? undefined,
-    minrelaytxfee: minrelaytxfee ?? undefined,
+    minrelaytxfee: relayFee(minrelaytxfee),
     mempoolexpiry: mempoolexpiry ?? undefined,
     excessiveblocksize: excessiveblocksize ?? undefined,
     dbcache: dbcache ?? undefined,
     dbbatchsize: dbbatchsize ?? undefined,
-    blocknotify: blocknotify ?? undefined,
+    // The ini library reads only quoted values back unchanged, and quotes one
+    // that ends with a space.
+    blocknotify: blocknotify ? `${blocknotify} ` : undefined,
     wallet:
       wallet && (wallet as string[]).length > 0
         ? (wallet as string[]).filter(Boolean)
@@ -494,7 +506,10 @@ export const bitcoinConfFile = FileHelper.ini(
   fullConfigSpec.partialValidator,
   { bracketedArray: false },
   {
-    onRead: (a) => fileToForm(shape.parse(a)),
+    // The ini library makes a section an object without a prototype, and the SDK
+    // never takes two of those for equal. The service would restart whenever
+    // something touches the file, as chattr in the nocow step does.
+    onRead: (a) => fileToForm(shape.parse(structuredClone(a))),
     onWrite: (a) =>
       stringifyPrimitives(formToFile(a)) as Record<string, unknown>,
   },

@@ -72,11 +72,11 @@ The volume is marked NoCOW (`chattr +C`) on first start. That matters on btrfs, 
 
 Three models. `bitcoin.conf` is upstream's own configuration file; `store.json` is what only StartOS knows; `rpc.json` is what dependents read.
 
-| File           | Format | Modelled                | Written by                     |
-| -------------- | ------ | ----------------------- | ------------------------------ |
-| `bitcoin.conf` | INI    | Yes — `FileHelper.ini`  | Install and the config actions |
-| `store.json`   | JSON   | Yes — `FileHelper.json` | Install, actions, and `main`   |
-| `rpc.json`     | JSON   | Yes — `FileHelper.json` | Init, from `store.json`        |
+| File           | Format | Modelled                | Written by                        |
+| -------------- | ------ | ----------------------- | --------------------------------- |
+| `bitcoin.conf` | INI    | Yes — `FileHelper.ini`  | Install, actions, and a migration |
+| `store.json`   | JSON   | Yes — `FileHelper.json` | Install, actions, and `main`      |
+| `rpc.json`     | JSON   | Yes — `FileHelper.json` | Init, from `store.json`           |
 
 **`bitcoin.conf` is modelled loosely on purpose.** The schema names the keys the package manages, but unknown keys are preserved rather than stripped — so a setting added by hand for something the actions do not cover survives a config action rewriting its neighbours. The keys the package _does_ name are its own, and an action that touches one overwrites it.
 
@@ -84,7 +84,7 @@ INI parsing returns strings, and a duplicated key returns an array. The model co
 
 **RPC access is `rpcauth`, not a shared password.** Each credential is stored as `username:salt$hmac`, so the password itself is never in the config file and is shown exactly once, when generated. The consequence is that there is no way to recover a lost password — only to generate a replacement for that username, which the action does by removing the old entry first.
 
-**`store.json`** carries the selected network, the initial RPC user and password, the ZeroMQ and index toggles, and the one-shot reindex flags. `main` clears a reindex flag as it consumes it, so a reindex happens once rather than on every start.
+**`store.json`** carries the selected network, the initial RPC user and password, the ZeroMQ and index toggles, and the one-shot reindex flags. The package clears them as soon as BCHN can continue the rebuild by itself, so a reindex happens once rather than on every start.
 
 **`rpc/rpc.json`** on the `public` volume is a copy of four `store.json` fields — `network`, `fullySynced`, `rpcUser`, `rpcPassword` — kept current by an init handler that watches `store.json`. Dependents (Fulcrum BCH, BCH Explorer, the mining pools) mount `public`'s `rpc/` read-only to learn the chain and the login, so they never see `main`.
 
@@ -150,7 +150,7 @@ Start-up runs a oneshot first to create the data directory and apply the NoCOW a
 
 ## Actions
 
-Fourteen actions in four groups, plus one hidden.
+Thirteen actions in four groups, plus one hidden.
 
 ### Node Info — ungrouped
 
@@ -170,42 +170,49 @@ Switches which BCH chain the node runs: mainnet, testnet3, testnet4, scalenet, c
 The transaction index, ZeroMQ, pruning, mempool persistence, and database performance.
 
 - **What it changes:** `bitcoin.conf`.
-- **Cost:** applies on the next start. Turning the transaction index on makes the next start rebuild it, which takes hours.
+- **Cost:** a running node restarts when a setting changes. Turning the transaction index on makes that start rebuild it, which takes hours.
 - **Repeat safety:** idempotent.
 - **The one hard conflict:** pruning and the transaction index are mutually exclusive. Enabling pruning turns the index off, and anything depending on it — Fulcrum, an explorer — stops being able to look up arbitrary transactions.
 - **Prune Target is 0 (off), 1 (prune only through the `pruneblockchain` RPC), or a target of at least 550 MiB.** BCHN refuses to start with 2–549, so the package writes any such value as 550. Turning pruning off again on a pruned node makes BCHN refuse to start until **Reindex Blockchain** runs, which downloads the whole chain again.
+- **Block Notify Script is also passed as an argument.** The package saves the command in quotes, because the INI library reads only quoted values back unchanged. BCHN does not undo the quotes when it reads `bitcoin.conf`; the argument wins over the file.
+- **Peers are also passed as arguments, and so are wallets on a test network.** On every network but mainnet, BCHN refuses to start with an `addnode` or `wallet` that is only at the top of `bitcoin.conf`, where the form puts it. On mainnet it refuses a wallet it gets twice, but an IPv6 peer needs the argument there too: the INI library writes it in quotes, which BCHN does not undo. `wallet.dat` is passed as the default wallet: as a name, BCHN would make a folder of it where the default wallet belongs.
+- **A value in a test network's own section of `bitcoin.conf`, such as `[chip]`, wins over the form.** The package then leaves that argument out. For `blocknotify` this also holds for `[main]` on mainnet. Keep the header alone on its line: the INI library does not recognize `[chip] # mine`, and after the next saved form BCHN no longer starts. A saved form also puts quotes around an IPv6 peer or a command with `=` in a section, and then it no longer works.
+- **Some wallets from the form are never passed to a test network.** A full path, or any name while the file has `walletdir`, is the same file on every network, and the wallet would lose its place on mainnet. With `includeconf`, the included file may name the same wallet. If no other place names a wallet, BCHN refuses to start there and says why.
 - **Turning ZeroMQ off disables forwarding on ports 28332 and 28333.** Their allocated bridge addresses remain, but connections to them fail.
 
 ### RPC & Peers Settings — Configuration
 
 Connection limits, allowed networks, external addresses, and added nodes.
 
-- **What it changes:** `bitcoin.conf`, and through it the Tor dependency: adding an `.onion` external address or restricting to onion makes Tor required.
+- **What it changes:** `bitcoin.conf`, and through it the Tor dependency: an `.onion` external address or onion among the allowed networks, which is the default, makes Tor required.
 - **Restricting to onion alone changes more than routing.** The package then also routes _everything_ through SOCKS and disables DNS seeding and DNS resolution, so a clearnet seed lookup cannot leak the node's address. That is why onion-only is a meaningfully different mode rather than a filter.
 
 ### Mempool & Block Policy — Configuration
 
-Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.conf`; applies on the next start.
+Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.conf`; a running node restarts when a setting changes. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. It also refuses exponents and more than 8 decimals, so the fee is rounded to 8 decimals and written out in full (`0.00000050`, not `5e-7`). An update repairs a saved fee that BCHN refuses, and leaves any other `bitcoin.conf` as it is.
 
 ### Credentials — three actions
 
 **View RPC Credentials** shows the initial credential. **Generate RPC Credentials** creates a new `rpcauth` entry for a named user. **Delete RPC Users** removes entries.
 
 - **A generated password is shown once and cannot be recovered.** Only the salted hash is stored. Re-generating for the same username replaces its entry, which invalidates the old password.
-- **Deletion takes effect on the next restart**, not immediately — the running daemon has the old set loaded.
+- **Generating and deleting restart a running node**, because BCHN reads the entries only at start.
 - All three are available at any status.
 
 ### Maintenance — five actions
 
 | Action                   | Availability   | What it does                                                 |
 | ------------------------ | -------------- | ------------------------------------------------------------ |
-| Reindex Blockchain       | any            | Re-verifies every block from genesis, then restarts          |
-| Reindex Chainstate       | any            | Rebuilds the UTXO set from existing blocks                   |
+| Reindex Blockchain       | any            | Restarts, then re-verifies every block from genesis          |
+| Reindex Chainstate       | any            | Rebuilds the UTXO set from existing blocks; not when pruning |
 | Delete Peer List         | `only-stopped` | Removes the selected network's cached peer list (`peers.dat`) |
 | Delete Transaction Index | `only-stopped` | Removes the selected network's transaction index             |
 | Delete Test Network Data | `only-stopped` | Deletes blocks, chainstate, and indexes, not wallets         |
 
-- **Reindex Blockchain is the expensive one** — hours to days, and it must not be interrupted. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. Both set a one-shot flag and restart; the flag is cleared as it is consumed.
+- **Reindex Blockchain is the expensive one** — hours to days. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. It is disabled while a Prune Target is set, because BCHN needs every block for it. Both set a one-shot flag and restart.
+- **An interrupted rebuild continues, except while BCHN scans the block files.** Reindex Blockchain begins with that scan. A clean stop during it makes BCHN take the half-built block index for a finished one and download the other blocks again, and a kill before BCHN has saved the index loses it. So every launch gets `-reindex` until the scan is over: BCHN connects blocks and its header count has stopped growing. The package then makes it save the index with `gettxoutsetinfo` and clears the flag. `-reindex-chainstate` goes once the RPC answers. Changing the network clears both flags, so a scan it interrupts needs the action again.
+- **After a crash, a rebuild continues from the last save.** While BCHN connects the blocks it has, it saves the coins only when their cache (`dbcache`) is full, so the progress can fall back a long way.
+- **On Chipnet the flags stay set.** BCHN 29.0.0 has refused every RPC call there except `stop` since 15 November 2026. The package cannot see how far a rebuild is, so every launch starts it over until the network is changed.
 - **Delete Transaction Index** is the targeted fix for a corrupted index. With the index still enabled, the next start rebuilds it, which takes hours but does not touch the chain.
 - **Delete Peer List** requires the service to be stopped. The node must rediscover peers after it starts.
 
@@ -287,7 +294,7 @@ file_models:
   - rpc.json
 startos_managed_env_vars: [] # settings are passed as bitcoind flags
 dependencies:
-  - tor # required only when an .onion externalip or onion-only is configured
+  - tor # required when an .onion externalip is set or onion is an allowed network (the default)
 interfaces:
   rpc: { type: api, port: 8332 }
   peer: { type: p2p, port: 8333 }
