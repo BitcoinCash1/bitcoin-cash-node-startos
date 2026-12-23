@@ -23,7 +23,7 @@ export const autoconfig = sdk.Action.withInput(
       .filterFromPartial(prefill as typeof fullConfigSpec._PARTIAL)
       .disableFromPartial(
         prefill as typeof fullConfigSpec._PARTIAL,
-        'These fields were provided by a task and cannot be edited',
+        i18n('These fields were provided by a task and cannot be edited'),
       )
   },
 

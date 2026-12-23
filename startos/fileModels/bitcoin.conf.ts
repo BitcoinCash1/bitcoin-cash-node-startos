@@ -85,6 +85,9 @@ function stringifyPrimitives(a: unknown): unknown {
     )
   } else if (typeof a === 'boolean') {
     return a ? 1 : 0
+  } else if (typeof a === 'number' && a > 0 && a < 0.000001) {
+    // JavaScript prints these as 5e-7, which BCHN refuses as an amount.
+    return a.toFixed(8)
   }
   return a
 }
@@ -404,12 +407,13 @@ function fileToForm(
     rpcworkqueue,
     prune: prune ?? 0,
     maxmempool,
-    minrelaytxfee,
+    // Older releases could save 0, which the form now rejects.
+    minrelaytxfee: minrelaytxfee || undefined,
     mempoolexpiry,
     expire: expire ?? true,
     dbcache,
     dbbatchsize,
-    blocknotify: blocknotify ?? undefined,
+    blocknotify: blocknotify || undefined,
     wallet: wallet?.filter((v): v is string => !!v) ?? [],
   }
 }

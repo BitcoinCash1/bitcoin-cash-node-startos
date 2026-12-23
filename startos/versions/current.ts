@@ -9,23 +9,38 @@ import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '29.2.0:3',
+  version: '29.2.0:4',
   releaseNotes: {
-    en_US: `- Delete Test Network Data now removes only blocks, chainstate and indexes. Before, it removed the whole folder of the test network, wallets included. The service must be stopped first, so the node cannot write to the data that is being deleted.
-- Delete Peer List and Delete Transaction Index now act on the selected network. Before, they always acted on mainnet.
-- Backups now keep a wallet that has the same name as a blockchain folder, such as blocks. Before, that wallet was left out.`,
-    es_ES: `- Borrar datos de redes de prueba ahora elimina solo los bloques, el chainstate y los índices. Antes eliminaba toda la carpeta de la red de pruebas, incluidas las carteras. El servicio debe estar detenido, para que el nodo no escriba en los datos que se borran.
-- Al borrar la lista de pares o el índice de transacciones se modifica ahora la red seleccionada. Antes siempre se modificaba mainnet.
-- Las copias de seguridad conservan ahora una cartera que se llama igual que una carpeta de la blockchain, como blocks. Antes esa cartera quedaba fuera.`,
-    de_DE: `- Testnetzwerk-Daten löschen entfernt jetzt nur noch Blöcke, Chainstate und Indizes. Bisher wurde der ganze Ordner des Testnetzwerks gelöscht, einschließlich der Wallets. Der Dienst muss dafür gestoppt sein, damit der Knoten nicht in die Daten schreibt, die gelöscht werden.
-- Das Löschen der Peer-Liste oder des Transaktionsindex betrifft jetzt das ausgewählte Netzwerk. Bisher war immer Mainnet betroffen.
-- Sicherungen enthalten jetzt auch eine Wallet, die wie ein Blockchain-Ordner heißt, etwa blocks. Bisher fehlte diese Wallet.`,
-    pl_PL: `- Usuń dane sieci testowych usuwa teraz tylko bloki, chainstate i indeksy. Wcześniej usuwało cały folder sieci testowej, razem z portfelami. Usługa musi być zatrzymana, aby węzeł nie zapisywał do usuwanych danych.
-- Usunięcie listy peerów lub indeksu transakcji dotyczy teraz wybranej sieci. Wcześniej zawsze dotyczyło mainnetu.
-- Kopie zapasowe zachowują teraz portfel o takiej samej nazwie jak folder blockchaina, na przykład blocks. Wcześniej taki portfel był pomijany.`,
-    fr_FR: `- Supprimer les données des réseaux de test ne supprime plus que les blocs, le chainstate et les index. Auparavant, tout le dossier du réseau de test était supprimé, portefeuilles compris. Le service doit être arrêté, afin que le nœud n'écrive pas dans les données supprimées.
-- Supprimer la liste des pairs ou l'index des transactions agit désormais sur le réseau sélectionné. Auparavant, c'était toujours mainnet.
-- Les sauvegardes conservent désormais un portefeuille qui porte le même nom qu'un dossier de la blockchain, comme blocks. Auparavant, ce portefeuille était laissé de côté.`,
+    en_US: `- Fix: after restoring a backup, services that depend on BCHN are no longer told it is synced before it has caught up.
+- Blockchain data and debug logs that older versions left in an existing backup are removed at the next backup.
+- Fix: the update no longer fails when an older version saved a Minimum Relay Fee of 0. The default fee is used instead.
+- Fix: after Reindex Blockchain or Reindex Chainstate, a crash or a stop by BCHN itself no longer makes it start the whole rebuild again.
+- Fix: a Minimum Relay Fee below 0.000001 no longer stops BCHN from starting.
+- Fix: a Block Notify Script with =, ; or # in it now runs as you typed it.`,
+    es_ES: `- Corrección: tras restaurar una copia de seguridad, los servicios que dependen de BCHN ya no lo ven como sincronizado antes de que se haya puesto al día.
+- Los datos de la cadena de bloques y los registros de depuración que versiones anteriores dejaron en una copia existente se eliminan en la próxima copia.
+- Corrección: la actualización ya no falla si una versión anterior guardó una Comisión mínima de retransmisión de 0. Se usa la comisión predeterminada.
+- Corrección: tras Reindexar la cadena de bloques o Reindexar el chainstate, si BCHN falla o se detiene por sí mismo ya no vuelve a empezar toda la reconstrucción.
+- Corrección: una Comisión mínima de retransmisión inferior a 0.000001 ya no impide que BCHN se inicie.
+- Corrección: un Script de notificación de bloques que contiene =, ; o # ahora se ejecuta tal como lo escribió.`,
+    de_DE: `- Korrektur: Nach dem Wiederherstellen eines Backups gilt BCHN für abhängige Dienste nicht mehr als synchronisiert, bevor es aufgeholt hat.
+- Blockchain-Daten und Debug-Protokolle, die ältere Versionen in einem bestehenden Backup hinterlassen haben, werden beim nächsten Backup entfernt.
+- Korrektur: Die Aktualisierung schlägt nicht mehr fehl, wenn eine ältere Version eine Mindest-Relaygebühr von 0 gespeichert hat. Stattdessen gilt die Standardgebühr.
+- Korrektur: Wenn BCHN nach Blockchain neu indizieren oder Chainstate neu indizieren abstürzt oder sich selbst beendet, beginnt der gesamte Neuaufbau nicht mehr von vorn.
+- Korrektur: Eine Mindest-Relaygebühr unter 0.000001 verhindert den Start von BCHN nicht mehr.
+- Korrektur: Ein Block-Benachrichtigungsskript mit =, ; oder # wird jetzt so ausgeführt, wie Sie es eingegeben haben.`,
+    pl_PL: `- Poprawka: po przywróceniu kopii zapasowej usługi zależne od BCHN nie widzą go już jako zsynchronizowanego, zanim nadrobi zaległości.
+- Dane łańcucha bloków i dzienniki debugowania pozostawione w istniejącej kopii przez starsze wersje są usuwane przy następnej kopii.
+- Poprawka: aktualizacja nie kończy się już błędem, gdy starsza wersja zapisała Minimalną opłatę przekazywania równą 0. Używana jest wtedy opłata domyślna.
+- Poprawka: gdy po użyciu Ponownie zindeksuj blockchain lub Ponownie zindeksuj chainstate BCHN ulegnie awarii albo sam się zatrzyma, cała odbudowa nie zaczyna się już od nowa.
+- Poprawka: Minimalna opłata przekazywania poniżej 0.000001 nie uniemożliwia już uruchomienia BCHN.
+- Poprawka: Skrypt powiadomień o blokach zawierający =, ; lub # działa teraz tak, jak go wpisano.`,
+    fr_FR: `- Correction : après la restauration d’une sauvegarde, les services qui dépendent de BCHN ne le voient plus comme synchronisé avant qu’il ait rattrapé son retard.
+- Les données de la blockchain et les journaux de débogage laissés dans une sauvegarde existante par d’anciennes versions sont supprimés à la prochaine sauvegarde.
+- Correction : la mise à jour n’échoue plus lorsqu’une ancienne version avait enregistré des Frais de relais minimaux de 0. Les frais par défaut sont alors utilisés.
+- Correction : après Réindexer la chaîne de blocs ou Réindexer le chainstate, si BCHN plante ou s’arrête de lui-même, toute la reconstruction ne recommence plus depuis le début.
+- Correction : des Frais de relais minimaux inférieurs à 0.000001 n’empêchent plus BCHN de démarrer.
+- Correction : un Script de notification de bloc contenant =, ; ou # s’exécute désormais tel que vous l’avez saisi.`,
   },
   migrations: {
     // Repeats 29.0.0:13 for installs that skip it (29.2.0:0 and 29.0.0:14-17

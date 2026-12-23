@@ -106,6 +106,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
     `-onion=${torSocks}`,
     '-listenonion=0',
     ...(torOnly ? [`-proxy=${torSocks}`, '-dnsseed=0', '-dns=0'] : []),
+    // The ini writer quotes or escapes a command with =, ; or # in it, which
+    // BCHN does not undo when it reads bitcoin.conf. The argument wins.
+    ...(bitcoinConf?.blocknotify
+      ? [`-blocknotify=${bitcoinConf.blocknotify}`]
+      : []),
+  ]
+
+  // Only for the first launch. The SDK launches BCHN again with the same
+  // command whenever it exits, and with these it would start the rebuild over.
+  // BCHN continues an unfinished rebuild without them.
+  let rebuildArgs = [
     ...(reindexBlockchain ? ['-reindex'] : []),
     ...(reindexChainstate ? ['-reindex-chainstate'] : []),
   ]
@@ -191,10 +202,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addDaemon('primary', {
       subcontainer: nodeSub,
       exec: {
-        command: ['bitcoind', ...daemonArgs],
-        // BCHN flushes its databases on exit; a shorter timeout corrupts
-        // chainstate on a slow disk.
-        sigtermTimeout: 300_000,
+        fn: async () => {
+          const args = [...daemonArgs, ...rebuildArgs]
+          rebuildArgs = []
+          return {
+            command: ['bitcoind', ...args],
+            // BCHN flushes its databases on exit; a shorter timeout corrupts
+            // chainstate on a slow disk.
+            sigtermTimeout: 300_000,
+          }
+        },
       },
       ready: {
         display: i18n('RPC'),

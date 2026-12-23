@@ -120,14 +120,14 @@ const dict = {
   'The node will rediscover peers for ${network} on the next startup.': 108,
   // actions/deleteRpcUser.ts
   'Delete RPC Users': 109,
-  'Remove one or more rpcauth entries. Selected users will no longer be able to authenticate via RPC after the next restart.': 110,
-  'Selected RPC users will lose access on next restart.': 111,
+  'Remove one or more rpcauth entries. A running node restarts, and the selected users can no longer authenticate via RPC.': 110,
+  'A running node restarts at once, and the selected RPC users lose access.': 111,
   'Existing RPC Users': 112,
   'Users created with Generate RPC Credentials. The Default login is not listed and cannot be removed.': 113,
   'No Users Selected': 114,
   'No RPC users were selected. Nothing was changed.': 115,
   'RPC Users Deleted': 116,
-  'Removed: ${deleted}. Restart the node to apply.': 117,
+  'Removed: ${deleted}. A running node restarts by itself to apply this.': 117,
   // actions/deleteTestNetworkData.ts
   'Networks To Delete': 118,
   'Removes blocks, chainstate, and indexes for the selected networks. Wallets and mainnet data are kept. Switch away from a network before deleting its data.\n- Testnet3: the legacy public test network\n- Testnet4: the lighter public test network\n- Scalenet: the high-throughput test network\n- Chipnet: the upgrade (CHIP) staging network\n- Regtest: the local test chain': 119,
@@ -192,6 +192,7 @@ const dict = {
   'Software Expiry': 175,
   'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade no longer follows the network. Services that use this node then stop working. Turning this off brings the RPC back, but the node still cannot follow the new rules: update BCHN as soon as a release with the upgrade is available.': 176,
   'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.': 177,
+  'These fields were provided by a task and cannot be edited': 178,
 } as const
 
 /**

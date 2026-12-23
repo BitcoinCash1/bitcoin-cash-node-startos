@@ -9,9 +9,11 @@ export const deleteRpcUser = sdk.Action.withInput(
   async ({ effects: _effects }) => ({
     name: i18n('Delete RPC Users'),
     description: i18n(
-      'Remove one or more rpcauth entries. Selected users will no longer be able to authenticate via RPC after the next restart.',
+      'Remove one or more rpcauth entries. A running node restarts, and the selected users can no longer authenticate via RPC.',
     ),
-    warning: i18n('Selected RPC users will lose access on next restart.'),
+    warning: i18n(
+      'A running node restarts at once, and the selected RPC users lose access.',
+    ),
     allowedStatuses: 'any' as const,
     group: i18n('Credentials'),
     visibility: 'enabled' as const,
@@ -77,9 +79,12 @@ export const deleteRpcUser = sdk.Action.withInput(
     return {
       version: '1' as const,
       title: i18n('RPC Users Deleted'),
-      message: i18n('Removed: ${deleted}. Restart the node to apply.', {
-        deleted,
-      }),
+      message: i18n(
+        'Removed: ${deleted}. A running node restarts by itself to apply this.',
+        {
+          deleted,
+        },
+      ),
       result: null,
     }
   },

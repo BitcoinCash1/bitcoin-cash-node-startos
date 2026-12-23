@@ -173,7 +173,7 @@ Switches which BCH chain the node runs: mainnet, testnet3, testnet4, scalenet, c
 The transaction index, ZeroMQ, pruning, mempool persistence, and database performance.
 
 - **What it changes:** `bitcoin.conf`.
-- **Cost:** applies on the next start. Turning the transaction index on makes the next start rebuild it, which takes hours.
+- **Cost:** a running node restarts when a setting changes. Turning the transaction index on makes that start rebuild it, which takes hours.
 - **Repeat safety:** idempotent.
 - **The one hard conflict:** pruning and the transaction index are mutually exclusive. Enabling pruning turns the index off, and anything depending on it — Fulcrum, an explorer — stops being able to look up arbitrary transactions.
 - **Prune Target is 0 (off), 1 (prune only through the `pruneblockchain` RPC), or a target of at least 550 MiB.** BCHN refuses to start with 2–549, so the package writes any such value as 550. Turning pruning off again on a pruned node makes BCHN refuse to start until **Reindex Blockchain** runs, which downloads the whole chain again.
@@ -184,19 +184,19 @@ The transaction index, ZeroMQ, pruning, mempool persistence, and database perfor
 
 Connection limits, allowed networks, external addresses, and added nodes.
 
-- **What it changes:** `bitcoin.conf`, and through it the Tor dependency: adding an `.onion` external address or restricting to onion makes Tor required.
+- **What it changes:** `bitcoin.conf`, and through it the Tor dependency: an `.onion` external address or onion among the allowed networks, which is the default, makes Tor required.
 - **Restricting to onion alone changes more than routing.** The package then also routes _everything_ through SOCKS and disables DNS seeding and DNS resolution, so a clearnet seed lookup cannot leak the node's address. That is why onion-only is a meaningfully different mode rather than a filter.
 
 ### Mempool & Block Policy — Configuration
 
-Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; applies on the next start. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`. Options BCHN removed are not offered — the ancestor/descendant limits (23.1.0) and `excessiveblocksize` (29.2.0) — and BCHN refuses to start with any of them set, so a leftover value is stripped from `bitcoin.conf` on every write, as well as once by the migration.
+Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; a running node restarts when a setting changes. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. It also refuses exponents, so a fee below 0.000001 is written out in full (`0.00000050`, not `5e-7`). Options BCHN removed are not offered — the ancestor/descendant limits (23.1.0) and `excessiveblocksize` (29.2.0) — and BCHN refuses to start with any of them set, so a leftover value is stripped from `bitcoin.conf` on every write, as well as once by the migration.
 
 ### Credentials — three actions
 
 **View RPC Credentials** shows the initial credential. **Generate RPC Credentials** creates a new `rpcauth` entry for a named user. **Delete RPC Users** removes entries.
 
 - **A generated password is shown once and cannot be recovered.** Only the salted hash is stored. Re-generating for the same username replaces its entry, which invalidates the old password.
-- **Deletion takes effect on the next restart**, not immediately — the running daemon has the old set loaded.
+- **Deletion restarts a running node**, because BCHN reads the entries only at start.
 - All three are available at any status.
 
 ### Maintenance — five actions
@@ -209,7 +209,7 @@ Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; applies on the ne
 | Delete Transaction Index | `only-stopped` | Removes the selected network's transaction index              |
 | Delete Test Network Data | `only-stopped` | Deletes blocks, chainstate, and indexes, not wallets          |
 
-- **Reindex Blockchain is the expensive one** — hours to days, and it must not be interrupted. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. Both set a one-shot flag and restart; the flag is cleared as it is consumed.
+- **Reindex Blockchain is the expensive one** — hours to days, and it must not be interrupted. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. Both set a one-shot flag and restart; the flag is cleared as it is consumed, and only the first launch after it gets the switch. If BCHN exits during the rebuild, the next launch continues it. One exception: BCHN saves the new block index some time after it has scanned the block files, and if it is killed outright before that, it downloads the blocks again. Running the action again avoids the download.
 - **Delete Transaction Index** is the targeted fix for a corrupted index. With the index still enabled, the next start rebuilds it, which takes hours but does not touch the chain.
 - **Delete Peer List** requires the service to be stopped. The node must rediscover peers after it starts.
 
@@ -256,7 +256,7 @@ Mainnet uses the volume root; the other networks use `testnet3/`, `testnet4/`, `
 
 The `public` volume is not backed up: it is rewritten from `store.json` on every init, restore included.
 
-**A restored node re-syncs from scratch.** That is the deliberate trade — a backup measured in kilobytes rather than hundreds of gigabytes, at the cost of a full initial sync afterwards. Anything depending on this node's RPC is unusable until that completes, and if the transaction index is on it must rebuild as well.
+**A restored node re-syncs from scratch.** That is the deliberate trade — a backup measured in kilobytes rather than hundreds of gigabytes, at the cost of a full initial sync afterwards. Anything depending on this node's RPC is unusable until that completes, and if the transaction index is on it must rebuild as well. The stored sync status is cleared on restore, so dependent services see the node as unsynced until it has caught up.
 
 The `rpcauth` entries surviving is what stops a restore from breaking every dependent service and external wallet.
 
@@ -297,7 +297,7 @@ file_models:
   - rpc.json
 startos_managed_env_vars: [] # settings are passed as bitcoind flags
 dependencies:
-  - tor # required only when an .onion externalip or onion-only is configured
+  - tor # required when an .onion externalip is set or onion is an allowed network (the default)
 interfaces:
   rpc: { type: api, port: 8332 }
   peer: { type: p2p, port: 8333 }
