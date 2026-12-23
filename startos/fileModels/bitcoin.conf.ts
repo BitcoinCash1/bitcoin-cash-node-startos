@@ -404,7 +404,8 @@ function fileToForm(
     rpcworkqueue,
     prune: prune ?? 0,
     maxmempool,
-    minrelaytxfee,
+    // Older releases could save 0, which the form now rejects.
+    minrelaytxfee: minrelaytxfee || undefined,
     mempoolexpiry,
     expire: expire ?? true,
     dbcache,

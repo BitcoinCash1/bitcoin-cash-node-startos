@@ -189,7 +189,7 @@ Connection limits, allowed networks, external addresses, and added nodes.
 
 ### Mempool & Block Policy — Configuration
 
-Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; applies on the next start. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`. Options BCHN removed are not offered — the ancestor/descendant limits (23.1.0) and `excessiveblocksize` (29.2.0) — and BCHN refuses to start with any of them set, so a leftover value is stripped from `bitcoin.conf` on every write, as well as once by the migration.
+Mempool size and expiry, and relay fee. Writes `bitcoin.conf`; applies on the next start. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. Options BCHN removed are not offered — the ancestor/descendant limits (23.1.0) and `excessiveblocksize` (29.2.0) — and BCHN refuses to start with any of them set, so a leftover value is stripped from `bitcoin.conf` on every write, as well as once by the migration.
 
 ### Credentials — three actions
 
