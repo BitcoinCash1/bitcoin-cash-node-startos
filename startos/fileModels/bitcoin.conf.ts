@@ -85,6 +85,9 @@ function stringifyPrimitives(a: unknown): unknown {
     )
   } else if (typeof a === 'boolean') {
     return a ? 1 : 0
+  } else if (typeof a === 'number' && a > 0 && a < 0.000001) {
+    // JavaScript prints these as 5e-7, which BCHN refuses as an amount.
+    return a.toFixed(8)
   }
   return a
 }
