@@ -1,5 +1,5 @@
 import { sdk } from '../sdk'
-import { storeJson } from '../fileModels/store.json'
+import { requestReindex } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 
 export const reindexBlockchain = sdk.Action.withoutInput(
@@ -17,11 +17,7 @@ export const reindexBlockchain = sdk.Action.withoutInput(
     visibility: 'enabled' as const,
   }),
   async ({ effects }) => {
-    await storeJson.merge(effects, {
-      reindexBlockchain: true,
-      fullySynced: false,
-    })
-    await effects.restart()
+    await requestReindex(effects, 'blockchain')
     return null
   },
 )

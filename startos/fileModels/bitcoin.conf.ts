@@ -1,7 +1,7 @@
 import { FileHelper, T, z } from '@start9labs/start-sdk'
 import { totalmem } from 'os'
 import { sdk } from '../sdk'
-import { zmqBundle, dspZmqBundle } from '../utils'
+import { confSection, dspZmqBundle, Network, zmqBundle } from '../utils'
 import { i18n } from '../i18n'
 
 // INI coercion helpers: INI parsing returns strings, with duplicate keys producing arrays.
@@ -85,19 +85,17 @@ function stringifyPrimitives(a: unknown): unknown {
     )
   } else if (typeof a === 'boolean') {
     return a ? 1 : 0
-  } else if (typeof a === 'number' && a > 0 && a < 0.000001) {
-    // JavaScript prints these as 5e-7, which BCHN refuses as an amount.
-    return a.toFixed(8)
   }
   return a
 }
 
-/**
- * BCHN refuses to start with a relay fee of 0, which older releases could
- * save, and with one that has more than 8 decimals.
- */
-const relayFee = (fee: number | null | undefined) =>
-  Number(Math.max(fee ?? 0, 0).toFixed(8)) || undefined
+const minimumRelayFee = 0.00000001
+
+// BCHN requires fixed-point text and rejects zero.
+function relayFeeText(fee: number | null | undefined) {
+  const text = Math.max(fee ?? 0, 0).toFixed(8)
+  return Number(text) ? text : undefined
+}
 
 const { InputSpec, Value, List } = sdk
 
@@ -302,12 +300,12 @@ export const fullConfigSpec = InputSpec.of({
     ),
     required: false,
     default: null,
-    min: 0.00000001,
+    min: minimumRelayFee,
     max: null,
     integer: false,
     units: 'BCH/kB',
     placeholder: '0.00001',
-    step: 0.000001,
+    step: minimumRelayFee,
   }),
   mempoolexpiry: Value.number({
     name: i18n('Mempool Expiry'),
@@ -414,7 +412,7 @@ function fileToForm(
     rpcworkqueue,
     prune: prune ?? 0,
     maxmempool,
-    minrelaytxfee: relayFee(minrelaytxfee),
+    minrelaytxfee: Number(relayFeeText(minrelaytxfee)) || undefined,
     mempoolexpiry,
     expire: expire ?? true,
     dbcache,
@@ -426,7 +424,7 @@ function fileToForm(
 
 function formToFile(
   input: T.DeepPartial<typeof fullConfigSpec._TYPE>,
-): z.infer<typeof shape> {
+): Record<string, unknown> {
   const {
     raw,
     zmqEnabled,
@@ -498,7 +496,7 @@ function formToFile(
     prune:
       !prune || prune < 0 ? undefined : prune === 1 ? 1 : Math.max(prune, 550),
     maxmempool: maxmempool ?? undefined,
-    minrelaytxfee: relayFee(minrelaytxfee),
+    minrelaytxfee: relayFeeText(minrelaytxfee),
     mempoolexpiry: mempoolexpiry ?? undefined,
     // Written only when turned off; BCHN's own default is expire=1.
     expire: expire === false ? false : undefined,
@@ -536,3 +534,115 @@ export const bitcoinConfFile = FileHelper.ini(
       stringifyPrimitives(formToFile(a)) as Record<string, unknown>,
   },
 )
+
+const bitcoinConfText = FileHelper.string(bitcoinConfFile.path)
+const bchnAmount = /^(?:\d{1,10}(?:\.\d{0,8})?|\.\d{1,8})$/
+const decimalLiteral = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i
+
+function defaultSection(text: string) {
+  const section = text.search(/^[ \t]*\[[^#\r\n]*\][ \t]*(?:#[^\r\n]*)?\r?$/m)
+  return section < 0 ? text : text.slice(0, section)
+}
+
+/** Repairs legacy default-section fees without reserializing other settings. */
+export function repairLegacyRelayFee(effects: T.Effects) {
+  return bitcoinConfText.update(effects, (text) => {
+    if (text === null) return null
+    const defaults = defaultSection(text)
+    const repaired = defaults.replace(
+      /^([ \t]*)(minrelaytxfee[ \t]*=[ \t]*)([^#\r\n]*?)([ \t]*(?:#[^\r\n]*)?)(?=\r?$)/gm,
+      (
+        line: string,
+        indent: string,
+        key: string,
+        value: string,
+        tail: string,
+      ) => {
+        if (!decimalLiteral.test(value)) return line
+        const fee = Number(value)
+        if (!Number.isFinite(fee) || (fee > 0 && bchnAmount.test(value)))
+          return line
+        const fixed = relayFeeText(fee)
+        if (fixed && !bchnAmount.test(fixed)) return line
+        return `${indent}${fixed ? key + fixed : ''}${tail}`
+      },
+    )
+    return repaired === defaults ? null : repaired + text.slice(defaults.length)
+  })
+}
+
+/** The decoded form command, or null for commands BCHN reads natively. */
+export const quotedBlockNotify = bitcoinConfText.read((text) => {
+  const entries = Array.from(
+    defaultSection(text).matchAll(/^[ \t]*blocknotify[ \t]*=([^\r\n]*)/gm),
+  )
+  if (entries.length !== 1) return null
+  const encoded = entries[0][1].trim()
+  if (!encoded.startsWith('"')) return null
+  try {
+    const command: unknown = JSON.parse(encoded)
+    if (typeof command !== 'string') return null
+    if (command.endsWith(' ')) return command.slice(0, -1) || null
+    // Legacy INI writes quote commands containing = without padding.
+    return command.includes('=') ? command : null
+  } catch {
+    return null
+  }
+})
+
+function unrecognizedSection(raw: Record<string, unknown>): boolean {
+  return Object.entries(raw).some(
+    ([key, value]) =>
+      key.startsWith('[') ||
+      (!!value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        unrecognizedSection(value as Record<string, unknown>)),
+  )
+}
+
+/** Mirrors form options only where the package can honor BCHN's precedence. */
+export function bitcoinConfArgs(
+  conf: T.DeepPartial<typeof fullConfigSpec._TYPE> | null,
+  network: Network,
+  blocknotify: string | null,
+): string[] {
+  if (!conf) return []
+  const raw: Record<string, unknown> = conf.raw ?? {}
+  const section = confSection[network]
+  const sectionValues = raw[section] as Record<string, unknown> | undefined
+  const inSection = (key: string) =>
+    sectionValues?.[key] !== undefined || raw[`${section}.${key}`] !== undefined
+
+  if (
+    raw.includeconf !== undefined ||
+    inSection('includeconf') ||
+    unrecognizedSection(raw)
+  )
+    return []
+
+  const negated = (key: string) =>
+    raw[`no${key}`] !== undefined || inSection(`no${key}`)
+  const passPeers =
+    !negated('addnode') && (network === 'mainnet' || !inSection('addnode'))
+  const passWallets =
+    network !== 'mainnet' &&
+    !negated('wallet') &&
+    !inSection('wallet') &&
+    raw.walletdir === undefined &&
+    !inSection('walletdir')
+
+  return [
+    ...(blocknotify && !negated('blocknotify') && !inSection('blocknotify')
+      ? [`-blocknotify=${blocknotify}`]
+      : []),
+    ...(passPeers
+      ? (conf.addnode ?? []).map((peer) => `-addnode=${peer}`)
+      : []),
+    ...(passWallets ? (conf.wallet ?? []) : [])
+      .filter(
+        (name) => name && !name.includes('/') && name !== '.' && name !== '..',
+      )
+      .map((name) => `-wallet=${name === 'wallet.dat' ? '' : name}`),
+  ]
+}
