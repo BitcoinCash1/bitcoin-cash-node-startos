@@ -10,7 +10,7 @@ export const reindexBlockchain = sdk.Action.withoutInput(
       'Delete the chainstate and re-verify every block from genesis. This is necessary if the chainstate database is corrupted. The node will restart automatically.',
     ),
     warning: i18n(
-      'This process re-verifies the entire blockchain from scratch and can take many hours or days. Do not interrupt once started.',
+      'This process re-verifies the entire blockchain from scratch and can take many hours or days.',
     ),
     allowedStatuses: 'any' as const,
     group: i18n('Maintenance'),

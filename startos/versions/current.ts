@@ -8,59 +8,62 @@ import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
  */
 const ALLOW_DOWNGRADE = false
 
+/** BCHN 23.1.0 removed both limits, and 29.2.0 the block size. */
+const REMOVED_OPTIONS = [
+  'limitancestorcount',
+  'limitdescendantcount',
+  'excessiveblocksize',
+]
+
 export const current = VersionInfo.of({
-  version: '29.2.0:4',
+  version: '29.2.0:5',
   releaseNotes: {
-    en_US: `- Fix: after restoring a backup, services that depend on BCHN are no longer told it is synced before it has caught up.
-- Blockchain data and debug logs that older versions left in an existing backup are removed at the next backup.
-- Fix: the update no longer fails when an older version saved a Minimum Relay Fee of 0. The default fee is used instead.
-- Fix: after Reindex Blockchain or Reindex Chainstate, a crash or a stop by BCHN itself no longer makes it start the whole rebuild again.
-- Fix: a Minimum Relay Fee below 0.000001 no longer stops BCHN from starting.
-- Fix: a Block Notify Script with =, ; or # in it now runs as you typed it.`,
-    es_ES: `- Corrección: tras restaurar una copia de seguridad, los servicios que dependen de BCHN ya no lo ven como sincronizado antes de que se haya puesto al día.
-- Los datos de la cadena de bloques y los registros de depuración que versiones anteriores dejaron en una copia existente se eliminan en la próxima copia.
-- Corrección: la actualización ya no falla si una versión anterior guardó una Comisión mínima de retransmisión de 0. Se usa la comisión predeterminada.
-- Corrección: tras Reindexar la cadena de bloques o Reindexar el chainstate, si BCHN falla o se detiene por sí mismo ya no vuelve a empezar toda la reconstrucción.
-- Corrección: una Comisión mínima de retransmisión inferior a 0.000001 ya no impide que BCHN se inicie.
-- Corrección: un Script de notificación de bloques que contiene =, ; o # ahora se ejecuta tal como lo escribió.`,
-    de_DE: `- Korrektur: Nach dem Wiederherstellen eines Backups gilt BCHN für abhängige Dienste nicht mehr als synchronisiert, bevor es aufgeholt hat.
-- Blockchain-Daten und Debug-Protokolle, die ältere Versionen in einem bestehenden Backup hinterlassen haben, werden beim nächsten Backup entfernt.
-- Korrektur: Die Aktualisierung schlägt nicht mehr fehl, wenn eine ältere Version eine Mindest-Relaygebühr von 0 gespeichert hat. Stattdessen gilt die Standardgebühr.
-- Korrektur: Wenn BCHN nach Blockchain neu indizieren oder Chainstate neu indizieren abstürzt oder sich selbst beendet, beginnt der gesamte Neuaufbau nicht mehr von vorn.
-- Korrektur: Eine Mindest-Relaygebühr unter 0.000001 verhindert den Start von BCHN nicht mehr.
-- Korrektur: Ein Block-Benachrichtigungsskript mit =, ; oder # wird jetzt so ausgeführt, wie Sie es eingegeben haben.`,
-    pl_PL: `- Poprawka: po przywróceniu kopii zapasowej usługi zależne od BCHN nie widzą go już jako zsynchronizowanego, zanim nadrobi zaległości.
-- Dane łańcucha bloków i dzienniki debugowania pozostawione w istniejącej kopii przez starsze wersje są usuwane przy następnej kopii.
-- Poprawka: aktualizacja nie kończy się już błędem, gdy starsza wersja zapisała Minimalną opłatę przekazywania równą 0. Używana jest wtedy opłata domyślna.
-- Poprawka: gdy po użyciu Ponownie zindeksuj blockchain lub Ponownie zindeksuj chainstate BCHN ulegnie awarii albo sam się zatrzyma, cała odbudowa nie zaczyna się już od nowa.
-- Poprawka: Minimalna opłata przekazywania poniżej 0.000001 nie uniemożliwia już uruchomienia BCHN.
-- Poprawka: Skrypt powiadomień o blokach zawierający =, ; lub # działa teraz tak, jak go wpisano.`,
-    fr_FR: `- Correction : après la restauration d’une sauvegarde, les services qui dépendent de BCHN ne le voient plus comme synchronisé avant qu’il ait rattrapé son retard.
-- Les données de la blockchain et les journaux de débogage laissés dans une sauvegarde existante par d’anciennes versions sont supprimés à la prochaine sauvegarde.
-- Correction : la mise à jour n’échoue plus lorsqu’une ancienne version avait enregistré des Frais de relais minimaux de 0. Les frais par défaut sont alors utilisés.
-- Correction : après Réindexer la chaîne de blocs ou Réindexer le chainstate, si BCHN plante ou s’arrête de lui-même, toute la reconstruction ne recommence plus depuis le début.
-- Correction : des Frais de relais minimaux inférieurs à 0.000001 n’empêchent plus BCHN de démarrer.
-- Correction : un Script de notification de bloc contenant =, ; ou # s’exécute désormais tel que vous l’avez saisi.`,
+    en_US: `- Fix: if BCHN stops or crashes while Reindex Blockchain reads the block files, it no longer downloads blocks it already has. This first step starts over instead.
+- Fix: a Minimum Relay Fee with more than 8 decimals no longer stops BCHN from starting.
+- Fix: a Block Notify Script with \\; in it is no longer cut off at that point. If yours was, enter it again.
+- Fix: an entry under Add Peers or a file name under Wallet Files no longer stops BCHN from starting on a test network. IPv6 peers under Add Peers now work too.
+- Fix: a section you added to bitcoin.conf yourself, such as [chip], no longer makes the service restart over and over.
+- Reindex Chainstate is now disabled while a Prune Target is set, because a pruned node cannot finish it.`,
+    es_ES: `- Corrección: si BCHN se detiene o falla mientras Reindexar la cadena de bloques lee los archivos de bloques, ya no descarga bloques que ya tiene. En su lugar, ese primer paso vuelve a empezar.
+- Corrección: una Comisión mínima de retransmisión con más de 8 decimales ya no impide que BCHN se inicie.
+- Corrección: un Script de notificación de bloques que contiene \\; ya no se corta en ese punto. Si el suyo se cortó, vuelva a introducirlo.
+- Corrección: una entrada en Añadir pares o un nombre de archivo en Archivos de cartera ya no impide que BCHN se inicie en una red de pruebas. Los pares IPv6 en Añadir pares ahora también funcionan.
+- Corrección: una sección que usted añadió a bitcoin.conf, como [chip], ya no hace que el servicio se reinicie una y otra vez.
+- Reindexar el chainstate está ahora desactivado mientras haya un Objetivo de poda definido, porque un nodo podado no puede terminarlo.`,
+    de_DE: `- Korrektur: Wenn BCHN beendet wird oder abstürzt, während Blockchain neu indizieren die Blockdateien liest, lädt es keine Blöcke mehr herunter, die es schon hat. Stattdessen beginnt dieser erste Schritt von vorn.
+- Korrektur: Eine Mindest-Relaygebühr mit mehr als 8 Nachkommastellen verhindert den Start von BCHN nicht mehr.
+- Korrektur: Ein Block-Benachrichtigungsskript mit \\; wird an dieser Stelle nicht mehr abgeschnitten. Wurde Ihres abgeschnitten, geben Sie es neu ein.
+- Korrektur: Ein Eintrag unter Peers hinzufügen oder ein Dateiname unter Wallet-Dateien verhindert den Start von BCHN in einem Testnetz nicht mehr. IPv6-Peers unter Peers hinzufügen funktionieren jetzt auch.
+- Korrektur: Ein Abschnitt, den Sie selbst in bitcoin.conf eingefügt haben, etwa [chip], lässt den Dienst nicht mehr immer wieder neu starten.
+- Chainstate neu indizieren ist jetzt deaktiviert, solange ein Pruning-Ziel gesetzt ist, weil ein Node ohne alle Blöcke es nicht abschließen kann.`,
+    pl_PL: `- Poprawka: gdy BCHN zatrzyma się lub ulegnie awarii, kiedy Ponownie zindeksuj blockchain odczytuje pliki bloków, nie pobiera już bloków, które ma. Zamiast tego ten pierwszy krok zaczyna się od nowa.
+- Poprawka: Minimalna opłata przekazywania mająca więcej niż 8 miejsc po przecinku nie uniemożliwia już uruchomienia BCHN.
+- Poprawka: Skrypt powiadomień o blokach zawierający \\; nie jest już ucinany w tym miejscu. Jeśli został ucięty, wpisz go ponownie.
+- Poprawka: wpis w Dodaj węzły lub nazwa pliku w Pliki portfela nie uniemożliwia już uruchomienia BCHN w sieci testowej. Węzły IPv6 w Dodaj węzły też już działają.
+- Poprawka: sekcja dodana samodzielnie do bitcoin.conf, np. [chip], nie powoduje już ciągłego ponownego uruchamiania usługi.
+- Ponownie zindeksuj chainstate jest teraz wyłączone, gdy ustawiono Cel przycinania, ponieważ węzeł bez wszystkich bloków nie może go ukończyć.`,
+    fr_FR: `- Correction : si BCHN s’arrête ou plante pendant que Réindexer la chaîne de blocs lit les fichiers de blocs, il ne télécharge plus des blocs qu’il a déjà. Cette première étape recommence alors depuis le début.
+- Correction : des Frais de relais minimaux avec plus de 8 décimales n’empêchent plus BCHN de démarrer.
+- Correction : un Script de notification de bloc contenant \\; n’est plus coupé à cet endroit. Si le vôtre l’a été, saisissez-le à nouveau.
+- Correction : une entrée dans Ajouter des pairs ou un nom de fichier dans Fichiers de portefeuille n’empêche plus BCHN de démarrer sur un réseau de test. Les pairs IPv6 dans Ajouter des pairs fonctionnent désormais aussi.
+- Correction : une section que vous avez ajoutée vous-même à bitcoin.conf, comme [chip], ne fait plus redémarrer le service en boucle.
+- Réindexer le chainstate est désormais désactivé tant qu’une Cible d’élagage est définie, car un nœud élagué ne peut pas le terminer.`,
   },
   migrations: {
-    // Repeats 29.0.0:13 for installs that skip it (29.2.0:0 and 29.0.0:14-17
-    // sort above it): BCHN rejects the two limit keys, and 29.2.0 also
-    // rejects excessiveblocksize. The write also raises a prune target BCHN
-    // refuses and drops a zero relay fee.
+    // Repairs what BCHN refuses to start with: an option it has removed, a prune
+    // target from 2 to 549, or a relay fee of 0, with an exponent or with more
+    // than 8 decimals. Any other file stays as it is, because a rewrite can
+    // change lines added by hand.
     up: async ({ effects }) => {
-      await bitcoinConfFile.update(
-        effects,
-        (conf) =>
-          conf && {
-            ...conf,
-            raw: {
-              ...conf.raw,
-              limitancestorcount: undefined,
-              limitdescendantcount: undefined,
-              excessiveblocksize: undefined,
-            },
-          },
-      )
+      await bitcoinConfFile.update(effects, (conf) => {
+        if (!conf?.raw) return null
+        const { prune = 0, minrelaytxfee: fee, ...others } = conf.raw
+        const refused =
+          REMOVED_OPTIONS.some((option) => option in others) ||
+          (prune > 1 && prune < 550) ||
+          (fee !== undefined && (fee < 0.000001 || fee !== conf.minrelaytxfee))
+        return refused ? conf : null
+      })
     },
     down: ALLOW_DOWNGRADE ? async () => {} : IMPOSSIBLE,
   },

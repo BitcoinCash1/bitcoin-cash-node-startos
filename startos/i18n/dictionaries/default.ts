@@ -161,7 +161,7 @@ const dict = {
   // actions/reindexBlockchain.ts
   'Reindex Blockchain': 147,
   'Delete the chainstate and re-verify every block from genesis. This is necessary if the chainstate database is corrupted. The node will restart automatically.': 148,
-  'This process re-verifies the entire blockchain from scratch and can take many hours or days. Do not interrupt once started.': 149,
+  'This process re-verifies the entire blockchain from scratch and can take many hours or days.': 149,
   // actions/reindexChainstate.ts
   'Reindex Chainstate': 150,
   'Rebuild the UTXO chainstate from the existing block index without re-downloading blocks. Faster than a full reindex. Use this if the chainstate is corrupted but blocks are intact.': 151,
@@ -193,6 +193,7 @@ const dict = {
   'BCHN turns off its RPC when the next network upgrade activates, because a release without that upgrade no longer follows the network. Services that use this node then stop working. Turning this off brings the RPC back, but the node still cannot follow the new rules: update BCHN as soon as a release with the upgrade is available.': 176,
   'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.': 177,
   'These fields were provided by a task and cannot be edited': 178,
+  'A Prune Target is set. Only Reindex Blockchain can rebuild the chainstate then.': 179,
 } as const
 
 /**
