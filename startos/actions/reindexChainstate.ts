@@ -1,6 +1,6 @@
 import { sdk } from '../sdk'
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
-import { storeJson } from '../fileModels/store.json'
+import { requestReindex } from '../fileModels/store.json'
 
 // BCHN needs every block for this. On a pruned node it would empty the
 // chainstate and then wait for the deleted blocks without end.
@@ -27,11 +27,7 @@ export const reindexChainstate = sdk.Action.withoutInput(
     // A task can run an action that is disabled in the list
     if (await pruning.once()) throw new Error(prunedReason)
 
-    await storeJson.merge(effects, {
-      reindexChainstate: true,
-      fullySynced: false,
-    })
-    await effects.restart()
+    await requestReindex(effects, 'chainstate')
     return null
   },
 )
