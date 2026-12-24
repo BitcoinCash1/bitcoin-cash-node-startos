@@ -518,9 +518,7 @@ const bchnAmount = /^(?:\d{1,10}(?:\.\d{0,8})?|\.\d{1,8})$/
 const decimalLiteral = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i
 
 function defaultSection(text: string) {
-  const section = text.search(
-    /^[ \t]*\[[^#\r\n]*\][ \t]*(?:#[^\r\n]*)?\r?$/m,
-  )
+  const section = text.search(/^[ \t]*\[[^#\r\n]*\][ \t]*(?:#[^\r\n]*)?\r?$/m)
   return section < 0 ? text : text.slice(0, section)
 }
 
@@ -531,7 +529,13 @@ export function repairLegacyRelayFee(effects: T.Effects) {
     const defaults = defaultSection(text)
     const repaired = defaults.replace(
       /^([ \t]*)(minrelaytxfee[ \t]*=[ \t]*)([^#\r\n]*?)([ \t]*(?:#[^\r\n]*)?)(?=\r?$)/gm,
-      (line: string, indent: string, key: string, value: string, tail: string) => {
+      (
+        line: string,
+        indent: string,
+        key: string,
+        value: string,
+        tail: string,
+      ) => {
         if (!decimalLiteral.test(value)) return line
         const fee = Number(value)
         if (!Number.isFinite(fee) || (fee > 0 && bchnAmount.test(value)))
@@ -610,7 +614,9 @@ export function bitcoinConfArgs(
     ...(blocknotify && !negated('blocknotify') && !inSection('blocknotify')
       ? [`-blocknotify=${blocknotify}`]
       : []),
-    ...(passPeers ? (conf.addnode ?? []).map((peer) => `-addnode=${peer}`) : []),
+    ...(passPeers
+      ? (conf.addnode ?? []).map((peer) => `-addnode=${peer}`)
+      : []),
     ...(passWallets ? (conf.wallet ?? []) : [])
       .filter(
         (name) => name && !name.includes('/') && name !== '.' && name !== '..',

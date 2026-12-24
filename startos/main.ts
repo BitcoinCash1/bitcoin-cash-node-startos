@@ -144,10 +144,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
       const mempool = await rpcCall('getmempoolinfo', [], { abort: signal })
       if (!sameLaunch() || mempool.exitCode !== 0) return false
       if (JSON.parse(mempool.stdout.toString()).loaded !== true) return false
-      const saved = await rpcCall('gettxoutsetinfo', ['none', 'null', 'false'], {
-        abort: signal,
-        timeout: null,
-      })
+      const saved = await rpcCall(
+        'gettxoutsetinfo',
+        ['none', 'null', 'false'],
+        {
+          abort: signal,
+          timeout: null,
+        },
+      )
       if (saved.exitCode !== 0) return false
     } else if (reindexFlag) {
       const ready = await rpcCall('getrpcinfo', [], { abort: signal })
@@ -389,10 +393,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
         starting: 5_000,
         loading: 5_000,
       }),
-      fn: async (signal) => ({
-        result: (await checkpointReindex(signal)) ? 'success' : 'loading',
-        message: null,
-      }),
+      fn: async (signal) =>
+        (await checkpointReindex(signal))
+          ? { result: 'success', message: null }
+          : { result: 'loading', message: 'Waiting for the reindex' },
     },
     requires: ['primary'],
   })
