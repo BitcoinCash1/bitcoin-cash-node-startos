@@ -51,6 +51,16 @@ export const networkFlag: Record<Network, string | null> = {
   regtest: '-regtest',
 }
 
+/** BCHN's name for each network's own section of bitcoin.conf, e.g. `[chip]`. */
+export const confSection: Record<Network, string> = {
+  mainnet: 'main',
+  testnet3: 'test',
+  testnet4: 'test4',
+  scalenet: 'scale',
+  chipnet: 'chip',
+  regtest: 'regtest',
+}
+
 export const rpcPort = networkPorts.mainnet.rpc
 export const peerPort = networkPorts.mainnet.peer
 

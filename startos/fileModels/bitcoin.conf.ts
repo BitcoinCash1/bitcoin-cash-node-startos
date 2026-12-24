@@ -92,6 +92,13 @@ function stringifyPrimitives(a: unknown): unknown {
   return a
 }
 
+/**
+ * BCHN refuses to start with a relay fee of 0, which older releases could
+ * save, and with one that has more than 8 decimals.
+ */
+const relayFee = (fee: number | null | undefined) =>
+  Number(Math.max(fee ?? 0, 0).toFixed(8)) || undefined
+
 const { InputSpec, Value, List } = sdk
 
 const ONLYNET_VALUES = {
@@ -407,13 +414,12 @@ function fileToForm(
     rpcworkqueue,
     prune: prune ?? 0,
     maxmempool,
-    // Older releases could save 0, which the form now rejects.
-    minrelaytxfee: minrelaytxfee || undefined,
+    minrelaytxfee: relayFee(minrelaytxfee),
     mempoolexpiry,
     expire: expire ?? true,
     dbcache,
     dbbatchsize,
-    blocknotify: blocknotify || undefined,
+    blocknotify: blocknotify?.trim() || undefined,
     wallet: wallet?.filter((v): v is string => !!v) ?? [],
   }
 }
@@ -492,8 +498,7 @@ function formToFile(
     prune:
       !prune || prune < 0 ? undefined : prune === 1 ? 1 : Math.max(prune, 550),
     maxmempool: maxmempool ?? undefined,
-    minrelaytxfee:
-      minrelaytxfee && minrelaytxfee > 0 ? minrelaytxfee : undefined,
+    minrelaytxfee: relayFee(minrelaytxfee),
     mempoolexpiry: mempoolexpiry ?? undefined,
     // Written only when turned off; BCHN's own default is expire=1.
     expire: expire === false ? false : undefined,
@@ -506,7 +511,9 @@ function formToFile(
     excessiveblocksize: undefined,
     dbcache: dbcache ?? undefined,
     dbbatchsize: dbbatchsize ?? undefined,
-    blocknotify: blocknotify ?? undefined,
+    // The ini library reads only quoted values back unchanged, and quotes one
+    // that ends with a space.
+    blocknotify: blocknotify ? `${blocknotify} ` : undefined,
     wallet:
       wallet && (wallet as string[]).length > 0
         ? (wallet as string[]).filter(Boolean)
@@ -521,7 +528,10 @@ export const bitcoinConfFile = FileHelper.ini(
   fullConfigSpec.partialValidator,
   { bracketedArray: false },
   {
-    onRead: (a) => fileToForm(shape.parse(a)),
+    // The ini library makes a section an object without a prototype, and the SDK
+    // never takes two of those for equal. The service would restart whenever
+    // something touches the file, as chattr in the nocow step does.
+    onRead: (a) => fileToForm(shape.parse(structuredClone(a))),
     onWrite: (a) =>
       stringifyPrimitives(formToFile(a)) as Record<string, unknown>,
   },

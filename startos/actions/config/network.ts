@@ -58,7 +58,13 @@ export const networkConfig = sdk.Action.withInput(
       }
     }
 
-    await storeJson.merge(effects, { network: next, fullySynced: false })
+    // A pending reindex was meant for the network we leave
+    await storeJson.merge(effects, {
+      network: next,
+      fullySynced: false,
+      reindexBlockchain: false,
+      reindexChainstate: false,
+    })
     await effects.restart()
 
     return {
