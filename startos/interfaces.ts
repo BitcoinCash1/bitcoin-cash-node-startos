@@ -1,6 +1,7 @@
 import { sdk } from './sdk'
 import {
   rpcInterfaceId,
+  peerHostId,
   peerInterfaceId,
   networkPorts,
   zmqPort,
@@ -44,7 +45,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   receipts.push(await rpcOrigin.export([rpc]))
 
   // ── P2P ──────────────────────────────────────────────────────────────────
-  const peerMulti = sdk.MultiHost.of(effects, 'peer')
+  const peerMulti = sdk.MultiHost.of(effects, peerHostId)
   const peerOrigin = await peerMulti.bindPort(peerPort, {
     protocol: null,
     preferredExternalPort: peerPort,

@@ -579,6 +579,29 @@ function unrecognizedSection(raw: Record<string, unknown>): boolean {
   )
 }
 
+/** What the user's own bitcoin.conf sets for a network. */
+function userOptions(
+  conf: T.DeepPartial<typeof fullConfigSpec._TYPE>,
+  network: Network,
+) {
+  const raw: Record<string, unknown> = conf.raw ?? {}
+  const section = confSection[network]
+  const sectionValues = raw[section] as Record<string, unknown> | undefined
+  const inSection = (key: string) =>
+    sectionValues?.[key] !== undefined || raw[`${section}.${key}`] !== undefined
+  return {
+    raw,
+    inSection,
+    negated: (key: string) =>
+      raw[`no${key}`] !== undefined || inSection(`no${key}`),
+    /** BCHN may read options from the file that the package cannot see. */
+    incomplete:
+      raw.includeconf !== undefined ||
+      inSection('includeconf') ||
+      unrecognizedSection(raw),
+  }
+}
+
 /** Mirrors form options only where the package can honor BCHN's precedence. */
 export function bitcoinConfArgs(
   conf: T.DeepPartial<typeof fullConfigSpec._TYPE> | null,
@@ -586,21 +609,9 @@ export function bitcoinConfArgs(
   blocknotify: string | null,
 ): string[] {
   if (!conf) return []
-  const raw: Record<string, unknown> = conf.raw ?? {}
-  const section = confSection[network]
-  const sectionValues = raw[section] as Record<string, unknown> | undefined
-  const inSection = (key: string) =>
-    sectionValues?.[key] !== undefined || raw[`${section}.${key}`] !== undefined
+  const { raw, inSection, negated, incomplete } = userOptions(conf, network)
+  if (incomplete) return []
 
-  if (
-    raw.includeconf !== undefined ||
-    inSection('includeconf') ||
-    unrecognizedSection(raw)
-  )
-    return []
-
-  const negated = (key: string) =>
-    raw[`no${key}`] !== undefined || inSection(`no${key}`)
   const passPeers =
     !negated('addnode') && (network === 'mainnet' || !inSection('addnode'))
   const passWallets =
@@ -622,5 +633,31 @@ export function bitcoinConfArgs(
         (name) => name && !name.includes('/') && name !== '.' && name !== '..',
       )
       .map((name) => `-wallet=${name === 'wallet.dat' ? '' : name}`),
+  ]
+}
+
+/** Announces the onion addresses of the Peer interface to other nodes. */
+export function onionArgs(
+  conf: T.DeepPartial<typeof fullConfigSpec._TYPE> | null,
+  network: Network,
+  onions: string[],
+  torOnly: boolean,
+): string[] {
+  const { raw, inSection, negated, incomplete } = userOptions(
+    conf ?? {},
+    network,
+  )
+  if (onions.length === 0 || negated('externalip')) return []
+  // -externalip turns -discover off, and BCHN would stop announcing the clearnet
+  // address its peers see. Keep that on unless the user's own options decide it.
+  const keepDiscover =
+    !torOnly &&
+    !incomplete &&
+    !['discover', 'externalip', 'proxy'].some(
+      (key) => raw[key] !== undefined || inSection(key) || negated(key),
+    )
+  return [
+    ...onions.map((onion) => `-externalip=${onion}`),
+    ...(keepDiscover ? ['-discover=1'] : []),
   ]
 }

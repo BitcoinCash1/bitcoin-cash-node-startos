@@ -9,10 +9,12 @@ import {
   GetBlockchainInfo,
   GetPeerInfo,
   mainMounts,
+  peerOnions,
 } from './utils'
 import {
   bitcoinConfArgs,
   bitcoinConfFile,
+  onionArgs,
   quotedBlockNotify,
 } from './fileModels/bitcoin.conf'
 import { storeJson } from './fileModels/store.json'
@@ -79,18 +81,24 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .flat()
     .filter(Boolean)
   const onlynetActive = onlynetList.length > 0
+  const onionAllowed = !onlynetActive || onlynetList.includes('onion')
 
   const externalip: (string | undefined)[] =
     ((bitcoinConf?.raw as Record<string, unknown> | undefined)?.externalip as
       | (string | undefined)[]
       | undefined) ?? []
 
+  // BCHN takes its own addresses only at startup, so a new or removed onion
+  // address restarts it.
+  const onions = await peerOnions(effects).const()
+
   // ── Tor mode selection ─────────────────────────────────────────────────────
   // tor-startos exposes SOCKS5 on TCP 9050 but its control interface is a
   // Unix socket (/var/lib/tor/control.sock), not TCP 9051. BCHN's
   // `-listenonion=1` (default when listening) tries 127.0.0.1:9051 inside the
   // BCHN container and fails silently — explicitly disable it. Inbound .onion
-  // is published via the Tor service's URL plugin attached to the Peer interface.
+  // is published via the Tor service's URL plugin attached to the Peer interface,
+  // and announced with -externalip.
   //
   // When the user restricts Allowed Networks to Tor only, route everything via
   // SOCKS so clearnet DNS-seed / addrman fallbacks don't leak the node IP.
@@ -109,6 +117,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     '-listenonion=0',
     ...(torOnly ? [`-proxy=${torSocks}`, '-dnsseed=0', '-dns=0'] : []),
     ...bitcoinConfArgs(bitcoinConf, network, blocknotify),
+    ...(onionAllowed ? onionArgs(bitcoinConf, network, onions, torOnly) : []),
   ]
 
   const nodeSub = sdk.SubContainer.of(
@@ -352,11 +361,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
               result: 'disabled' as const,
               message: 'Tor is not running',
             }
-          if (onlynetActive && !onlynetList.includes('onion'))
-            return excludedByOnlynet()
+          if (!onionAllowed) return excludedByOnlynet()
           return {
             result: 'success' as const,
-            message: externalip.some((ip) => ip?.includes('.onion'))
+            message: [...onions, ...externalip].some((ip) =>
+              ip?.includes('.onion'),
+            )
               ? 'Inbound and outbound connections'
               : 'Outbound only. Add an onion address to enable inbound.',
           }
