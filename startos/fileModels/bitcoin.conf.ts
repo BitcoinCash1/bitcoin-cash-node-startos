@@ -590,6 +590,14 @@ export const quotedBlockNotify = bitcoinConfText.read((text) => {
   }
 })
 
+// The INI model normalizes listen and strips quotes that BCHN preserves.
+export const customListen = bitcoinConfText.read((text) =>
+  Array.from(
+    text.matchAll(/^[ \t]*(?:\w+\.)?listen[ \t]*=([^#\r\n]*)/gm),
+    ([, value]) => value.trim(),
+  ).some((value) => value !== '' && value !== '1'),
+)
+
 function unrecognizedSection(raw: Record<string, unknown>): boolean {
   return Object.entries(raw).some(
     ([key, value]) =>
@@ -611,11 +619,14 @@ function userOptions(
   const sectionValues = raw[section] as Record<string, unknown> | undefined
   const inSection = (key: string) =>
     sectionValues?.[key] !== undefined || raw[`${section}.${key}`] !== undefined
+  const negated = (key: string) =>
+    raw[`no${key}`] !== undefined || inSection(`no${key}`)
   return {
     raw,
     inSection,
-    negated: (key: string) =>
-      raw[`no${key}`] !== undefined || inSection(`no${key}`),
+    negated,
+    has: (key: string) =>
+      raw[key] !== undefined || inSection(key) || negated(key),
     /** BCHN may read options from the file that the package cannot see. */
     incomplete:
       raw.includeconf !== undefined ||
@@ -658,26 +669,27 @@ export function bitcoinConfArgs(
   ]
 }
 
-/** Announces the onion addresses of the Peer interface to other nodes. */
+/** Supplies Peer onion addresses without overriding manual announcement policy. */
 export function onionArgs(
   conf: T.DeepPartial<typeof fullConfigSpec._TYPE> | null,
   network: Network,
   onions: string[],
   torOnly: boolean,
+  nonDefaultListen: boolean,
 ): string[] {
-  const { raw, inSection, negated, incomplete } = userOptions(
-    conf ?? {},
-    network,
+  if (!conf || nonDefaultListen || onions.length === 0) return []
+  const { has, inSection, negated, incomplete } = userOptions(conf, network)
+  if (
+    incomplete ||
+    has('connect') ||
+    inSection('onlynet') ||
+    ['externalip', 'listen', 'onlynet'].some(negated)
   )
-  if (onions.length === 0 || negated('externalip')) return []
-  // -externalip turns -discover off, and BCHN would stop announcing the clearnet
-  // address its peers see. Keep that on unless the user's own options decide it.
+    return []
+
+  // An automatic externalip must not change clearnet discovery.
   const keepDiscover =
-    !torOnly &&
-    !incomplete &&
-    !['discover', 'externalip', 'proxy'].some(
-      (key) => raw[key] !== undefined || inSection(key) || negated(key),
-    )
+    !torOnly && !['discover', 'externalip', 'proxy'].some(has)
   return [
     ...onions.map((onion) => `-externalip=${onion}`),
     ...(keepDiscover ? ['-discover=1'] : []),
