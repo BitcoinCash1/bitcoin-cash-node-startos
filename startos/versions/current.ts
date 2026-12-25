@@ -20,28 +20,18 @@ const REMOVED_OPTIONS = [
 ]
 
 export const current = VersionInfo.of({
-  version: '29.2.0:6',
+  version: '29.2.0:7',
   releaseNotes: {
-    en_US: `- Fix: Reindex Blockchain now counts as finished only when BCHN itself reports that it has read and connected every block it has stored. A stop or crash before that starts it over.
-- Fix: a Reindex Blockchain or Reindex Chainstate that you start just as an earlier one finishes is no longer lost.
-- Fix: Block Notify Script, Add Peers and Wallet Files no longer override what you set in bitcoin.conf yourself with an included file (includeconf) or by turning an option off, as in nowallet=1.
-- An update from an older version now changes only the Minimum Relay Fee line when BCHN refuses that value, and leaves the rest of bitcoin.conf as it is.`,
-    es_ES: `- Corrección: Reindexar la cadena de bloques solo se da por terminado cuando el propio BCHN informa de que ha leído y conectado todos los bloques que tiene guardados. Si se detiene o falla antes, vuelve a empezar.
-- Corrección: ya no se pierde un Reindexar la cadena de bloques o un Reindexar el chainstate iniciado justo cuando termina uno anterior.
-- Corrección: Script de notificación de bloques, Añadir pares y Archivos de cartera ya no anulan lo que usted mismo definió en bitcoin.conf con un archivo incluido (includeconf) o desactivando una opción, como en nowallet=1.
-- Al actualizar desde una versión anterior, ahora solo se cambia la línea de Comisión mínima de retransmisión si BCHN rechaza ese valor, y el resto de bitcoin.conf queda como está.`,
-    de_DE: `- Korrektur: Blockchain neu indizieren gilt erst dann als fertig, wenn BCHN selbst meldet, dass es alle gespeicherten Blöcke gelesen und verbunden hat. Nach einem Stopp oder Absturz davor beginnt es von vorn.
-- Korrektur: Ein Blockchain neu indizieren oder Chainstate neu indizieren, das Sie genau dann starten, wenn ein früheres fertig wird, geht nicht mehr verloren.
-- Korrektur: Block-Benachrichtigungsskript, Peers hinzufügen und Wallet-Dateien setzen sich nicht mehr über das hinweg, was Sie in bitcoin.conf selbst mit einer eingebundenen Datei (includeconf) oder durch Ausschalten einer Option wie nowallet=1 festgelegt haben.
-- Beim Update von einer älteren Version wird jetzt nur die Zeile der Mindest-Relaygebühr geändert, falls BCHN den Wert ablehnt. Der Rest von bitcoin.conf bleibt, wie er ist.`,
-    pl_PL: `- Poprawka: Ponownie zindeksuj blockchain jest uznawane za ukończone dopiero wtedy, gdy samo BCHN zgłosi, że odczytało i połączyło wszystkie zapisane bloki. Po wcześniejszym zatrzymaniu lub awarii zaczyna się od nowa.
-- Poprawka: Ponownie zindeksuj blockchain lub Ponownie zindeksuj chainstate uruchomione dokładnie wtedy, gdy kończy się poprzednie, nie jest już tracone.
-- Poprawka: Skrypt powiadomień o blokach, Dodaj węzły i Pliki portfela nie zastępują już tego, co ustawiono samodzielnie w bitcoin.conf za pomocą dołączonego pliku (includeconf) lub przez wyłączenie opcji, np. nowallet=1.
-- Aktualizacja ze starszej wersji zmienia teraz tylko wiersz Minimalna opłata przekazywania, gdy BCHN odrzuca tę wartość, a reszta pliku bitcoin.conf pozostaje bez zmian.`,
-    fr_FR: `- Correction : Réindexer la chaîne de blocs n’est considéré comme terminé que lorsque BCHN indique lui-même avoir lu et connecté tous les blocs qu’il a enregistrés. Après un arrêt ou un plantage avant ce point, l’opération recommence.
-- Correction : un Réindexer la chaîne de blocs ou un Réindexer le chainstate lancé au moment où le précédent se termine n’est plus perdu.
-- Correction : Script de notification de bloc, Ajouter des pairs et Fichiers de portefeuille ne remplacent plus ce que vous avez défini vous-même dans bitcoin.conf avec un fichier inclus (includeconf) ou en désactivant une option, comme nowallet=1.
-- Une mise à jour depuis une version antérieure ne modifie plus que la ligne Frais de relais minimaux lorsque BCHN refuse cette valeur, et laisse le reste de bitcoin.conf tel quel.`,
+    en_US: `- Fix: BCHN now announces an onion address that you add to its Peer Interface, so other nodes can find yours and connect through Tor. Until now it did that only if you also wrote the address into bitcoin.conf. BCHN restarts by itself when you add or remove one.
+- The Tor health check now reports inbound connections once the Peer Interface has an onion address.`,
+    es_ES: `- Corrección: BCHN ahora anuncia la dirección onion que usted añada a su Interfaz de pares, para que otros nodos puedan encontrar el suyo y conectarse a través de Tor. Hasta ahora solo lo hacía si además escribía la dirección en bitcoin.conf. BCHN se reinicia solo cuando añade o quita una.
+- La comprobación de estado de Tor indica ahora conexiones entrantes en cuanto la Interfaz de pares tiene una dirección onion.`,
+    de_DE: `- Korrektur: BCHN gibt eine Onion-Adresse, die Sie seiner Peer-Schnittstelle hinzufügen, jetzt an andere Knoten weiter, damit diese Ihren Knoten finden und sich über Tor verbinden können. Bisher geschah das nur, wenn Sie die Adresse auch in bitcoin.conf eingetragen hatten. BCHN startet von selbst neu, wenn Sie eine hinzufügen oder entfernen.
+- Die Tor-Prüfung meldet jetzt eingehende Verbindungen, sobald die Peer-Schnittstelle eine Onion-Adresse hat.`,
+    pl_PL: `- Poprawka: BCHN ogłasza teraz innym węzłom adres onion dodany do Interfejsu węzłów, dzięki czemu mogą one znaleźć ten węzeł i połączyć się z nim przez Tor. Dotychczas działo się tak tylko wtedy, gdy adres wpisano także do bitcoin.conf. BCHN uruchamia się ponownie samo po dodaniu lub usunięciu takiego adresu.
+- Kontrola stanu Tor zgłasza teraz połączenia przychodzące, gdy tylko Interfejs węzłów ma adres onion.`,
+    fr_FR: `- Correction : BCHN annonce désormais l’adresse onion que vous ajoutez à son Interface des pairs, afin que d’autres nœuds puissent trouver le vôtre et s’y connecter par Tor. Jusqu’ici, il ne le faisait que si vous inscriviez aussi l’adresse dans bitcoin.conf. BCHN redémarre de lui-même lorsque vous en ajoutez ou en retirez une.
+- Le contrôle Tor indique désormais des connexions entrantes dès que l’Interface des pairs a une adresse onion.`,
   },
   migrations: {
     up: async ({ effects }) => {
