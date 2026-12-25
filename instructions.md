@@ -71,7 +71,8 @@ If you publish the **Peer** interface through StartTunnel to keep your home IP p
 
 For inbound onion connectivity (being reachable from Tor): open **Interfaces →
 Peer Interface → Add Onion Service** in StartOS. This creates a hidden service
-forwarding your `.onion:8333` to the node so peers can reach you.
+forwarding your `.onion:8333` to the node so peers can reach you. BCHN restarts once and
+then announces the address to other nodes by itself.
 
 ## Actions
 

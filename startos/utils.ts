@@ -1,3 +1,4 @@
+import { T } from '@start9labs/start-sdk'
 import { sdk } from './sdk'
 
 export const rootDir = '/data'
@@ -5,6 +6,8 @@ export const rootDir = '/data'
 // ── Interface IDs ─────────────────────────────────────────────────────────────
 export const rpcInterfaceId = 'rpc'
 export const peerInterfaceId = 'peer'
+
+export const peerHostId = 'peer'
 
 // ── Network types ─────────────────────────────────────────────────────────────
 // BCHN supports six networks: mainnet, testnet3, testnet4, scalenet, chipnet, regtest.
@@ -125,3 +128,23 @@ export const mainMounts = sdk.Mounts.of().mountVolume({
   mountpoint: rootDir,
   readonly: false,
 })
+
+/** The onion addresses the Tor service publishes for the Peer interface. */
+export function peerOnions(effects: T.Effects) {
+  return sdk.host.getOwn(
+    effects,
+    peerHostId,
+    (host) =>
+      Object.values(host?.bindings ?? {})
+        .flatMap((binding) => Object.values(binding.interfaces))
+        .find((iface) => iface.id === peerInterfaceId)
+        ?.addressInfo.public.filter({
+          predicate: ({ metadata }) =>
+            metadata.kind === 'plugin' && metadata.packageId === 'tor',
+        })
+        .format('hostname-info')
+        .map(({ hostname, port }) =>
+          port === null ? hostname : `${hostname}:${port}`,
+        ) ?? [],
+  )
+}

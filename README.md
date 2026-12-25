@@ -97,16 +97,18 @@ Five settings in `bitcoin.conf` are asserted by the package and not left to the 
 
 Tor, and **only when the configuration actually uses it**.
 
-| Configuration                                                       | Tor dependency              |
-| ------------------------------------------------------------------- | --------------------------- |
-| An `.onion` external address is set, or onion is an allowed network | Tor `>=0.4.9.11:4`, running |
-| Neither                                                             | Not a dependency at all     |
+| Configuration                                                                              | Tor dependency              |
+| ------------------------------------------------------------------------------------------ | --------------------------- |
+| The Peer interface or `externalip` has an `.onion` address, or onion is an allowed network | Tor `>=0.4.9.11:4`, running |
+| Neither                                                                                    | Not a dependency at all     |
 
 The dependency follows the networking configuration. The package watches the Tor SOCKS port on the internal bridge and uses port 9050 while Tor is absent. It passes the bridge IP from `getOsIp`, since BCHN refuses a hostname in `-proxy` and `-onion` with `-dns=0`. Only a change in the port restarts BCHN when the Tor binding changes.
 
 An absent Tor proxy does not stop BCHN from starting. BCHN can still connect to clearnet peers if the configuration allows them.
 
 **Inbound onion comes from the Tor service, not from BCHN.** `-listenonion` is force-disabled, because BCHN would try to reach a Tor control port on TCP that the Tor package does not offer — it exposes a Unix socket instead. The onion address is published by attaching Tor to the Peer interface, which is the platform's own mechanism.
+
+**BCHN announces that address because the package passes it as `-externalip`.** `main` watches the onion addresses of the Peer interface and restarts BCHN when one is added or removed, since BCHN reads its own addresses only at startup. Lines the user wrote in `bitcoin.conf` stay and count as well. Nothing is announced while Allowed Networks leaves out onion, or with `noexternalip` in `bitcoin.conf`. `-externalip` alone would switch `-discover` off and stop BCHN from announcing the clearnet address its peers see, so the package adds `-discover=1`, except when onion is the only allowed network or `bitcoin.conf` sets `discover`, `externalip` or `proxy` itself.
 
 ## Network Access and Interfaces
 
@@ -246,7 +248,7 @@ The sync and peer checks poll every 30 seconds normally and every 5 while starti
 
 **"Peer Connections" reports `loading`, not failure, below three peers.** A node that has just started legitimately has none, and being briefly under-connected is not a fault.
 
-**"Tor" and "Clearnet" both distinguish outbound-only from inbound-and-outbound** by whether a matching external address is advertised — an onion for the first, a public IP for the second. Either reports itself excluded when the allowed-networks setting rules it out, which is a configuration state rather than a failure. Tor additionally reports whether the Tor package is installed and running, tracked live so installing Tor changes the reading without restarting the node.
+**"Tor" and "Clearnet" both distinguish outbound-only from inbound-and-outbound** by whether a matching external address is advertised — an onion on the Peer interface or in `externalip` for the first, a public IP in `externalip` for the second. Either reports itself excluded when the allowed-networks setting rules it out, which is a configuration state rather than a failure. Tor additionally reports whether the Tor package is installed and running, tracked live so installing Tor changes the reading without restarting the node.
 
 ## Backups and Restore
 
@@ -304,7 +306,7 @@ file_models:
   - rpc.json
 startos_managed_env_vars: [] # settings are passed as bitcoind flags
 dependencies:
-  - tor # required when an .onion externalip is set or onion is an allowed network (the default)
+  - tor # required when the Peer interface or externalip has an .onion, or onion is an allowed network (the default)
 interfaces:
   rpc: { type: api, port: 8332 }
   peer: { type: p2p, port: 8333 }
