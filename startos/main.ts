@@ -5,13 +5,16 @@ import {
   rootDir,
   networkPorts,
   networkFlag,
-  confSection,
   Network,
   GetBlockchainInfo,
   GetPeerInfo,
   mainMounts,
 } from './utils'
-import { bitcoinConfFile } from './fileModels/bitcoin.conf'
+import {
+  bitcoinConfArgs,
+  bitcoinConfFile,
+  quotedBlockNotify,
+} from './fileModels/bitcoin.conf'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 
@@ -24,6 +27,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   // Read bitcoin.conf (watch for changes — restarts on change)
   const bitcoinConf = await bitcoinConfFile.read().const(effects)
+  const blocknotify = await quotedBlockNotify.const(effects)
 
   // Read network and credentials from store
   const store = await storeJson.read().once()
@@ -36,9 +40,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   console.log(i18n('Starting Bitcoin Cash Node (BCHN)!'))
 
-  // `sync-progress` clears these, not the start: see `clearReindexFlags`
-  let reindexBlockchain = store?.reindexBlockchain ?? false
-  let reindexChainstate = store?.reindexChainstate ?? false
+  let pendingReindex = store?.reindex ?? null
+  const reindexFlags = {
+    blockchain: '-reindex',
+    chainstate: '-reindex-chainstate',
+  }
+  let reindexFlag = pendingReindex ? reindexFlags[pendingReindex.kind] : null
+  let launch = 0
 
   const torBridge = sdk.host.getBridgeAddress(effects, {
     packageId: 'tor',
@@ -89,28 +97,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // SOCKS so clearnet DNS-seed / addrman fallbacks don't leak the node IP.
   const torOnly = onlynetList.length === 1 && onlynetList[0] === 'onion'
 
-  // BCHN prefers what a user wrote in the network's own section of bitcoin.conf
-  // to the form's values at the top. Only on mainnet does it take peers and
-  // wallets from both. An argument would replace the section or add to it.
-  const raw = (bitcoinConf?.raw ?? {}) as Record<string, unknown>
-  const section = confSection[network]
-  const inSection = (option: string) =>
-    (raw[section] as Record<string, unknown> | undefined)?.[option] !==
-      undefined || raw[`${section}.${option}`] !== undefined
-
-  // On a test network, wallets from the form are arguments (see below), with two
-  // exceptions. BCHN exits on a wallet it gets twice, and it may have the same
-  // one from where the ini library does not look: an included file, or below a
-  // header like `[chip] # mine`. And with `walletdir`, a name is the same file on
-  // every network: a wallet that has followed a test network has lost its place
-  // on mainnet.
-  const passWallets =
-    network !== 'mainnet' &&
-    !inSection('wallet') &&
-    raw.includeconf === undefined &&
-    !Object.keys(raw).some((key) => key.startsWith('[')) &&
-    (raw.walletdir === undefined || inSection('walletdir'))
-
   // ── Build command args ─────
   const daemonArgs: string[] = [
     `-conf=${rootDir}/bitcoin.conf`,
@@ -123,25 +109,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     `-onion=${torSocks}`,
     '-listenonion=0',
     ...(torOnly ? [`-proxy=${torSocks}`, '-dnsseed=0', '-dns=0'] : []),
-    // bitcoin.conf has the command in quotes, which BCHN does not undo. The
-    // argument wins over the file.
-    ...(bitcoinConf?.blocknotify && !inSection('blocknotify')
-      ? [`-blocknotify=${bitcoinConf.blocknotify}`]
-      : []),
-    // On a test network, BCHN refuses to start with a peer or a wallet that is
-    // only at the top of bitcoin.conf. On mainnet it refuses a wallet that is
-    // both there and an argument. A peer may be both, and an IPv6 one has to be:
-    // the library writes it in quotes, which BCHN does not undo.
-    ...(network !== 'mainnet' && inSection('addnode')
-      ? []
-      : (bitcoinConf?.addnode ?? [])
-    ).map((peer) => `-addnode=${peer}`),
-    // A full path is the same file on every network too. `wallet.dat` is the
-    // default wallet: as a name, BCHN makes a folder of it, and once the entry
-    // is gone it takes that folder for a corrupt default wallet.
-    ...(passWallets ? (bitcoinConf?.wallet ?? []) : [])
-      .filter((name) => name && !name.startsWith('/'))
-      .map((name) => `-wallet=${name === 'wallet.dat' ? '' : name}`),
+    ...bitcoinConfArgs(bitcoinConf, network, blocknotify),
   ]
 
   const nodeSub = sdk.SubContainer.of(
@@ -163,13 +131,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // the subcontainer, and under host load that spawn can fail transiently
   // while bitcoind is healthy, which left the health checks stuck on
   // "Starting". Retry the spawn a few times before reporting a failure.
-  async function rpcCall(method: string, ...params: unknown[]) {
-    const args = [...bitcoinCli, method, ...params.map(String)]
+  async function rpcCall(
+    method: string,
+    params: string[] = [],
+    options?: { abort?: AbortSignal; timeout?: number | null },
+  ) {
     let lastErr: unknown
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        return await nodeSub.exec(args)
+        return await nodeSub.exec([...bitcoinCli, method, ...params], options)
       } catch (err) {
+        if (options?.abort?.aborted) throw err
         lastErr = err
         await new Promise((resolve) => setTimeout(resolve, 500))
       }
@@ -177,32 +149,41 @@ export const main = sdk.setupMain(async ({ effects }) => {
     throw lastErr
   }
 
-  // A reindex switch starts the rebuild over on every launch, so it goes as soon
-  // as BCHN can continue without it. For the chainstate that is when the RPC
-  // answers. For the blockchain, the scan of the block files must be over and
-  // the new block index on disk. BCHN connects blocks after the scan, but a peer
-  // can make it start earlier, so the header count must have stopped growing
-  // too. It saves the index much later; gettxoutsetinfo saves it at once, and is
-  // quick while there are few coins.
-  let lastHeaders = -1
-  async function clearReindexFlags({ blocks, headers }: GetBlockchainInfo) {
-    if (!reindexBlockchain && !reindexChainstate) return
-    if (reindexBlockchain) {
-      const scanning = blocks === 0 || headers !== lastHeaders
-      lastHeaders = headers
-      if (scanning) return
-      const saved = await nodeSub.exec(
-        [...bitcoinCli, 'gettxoutsetinfo', 'none'],
-        { timeout: null },
+  async function checkpointReindex(signal: AbortSignal) {
+    const request = pendingReindex
+    if (!request) return true
+    const invocation = launch
+    const sameLaunch = () => !signal.aborted && launch === invocation
+    if (reindexFlag && request.kind === 'blockchain') {
+      // BCHN sets loaded only after the import thread connects the imported chain.
+      const mempool = await rpcCall('getmempoolinfo', [], { abort: signal })
+      if (!sameLaunch() || mempool.exitCode !== 0) return false
+      if (JSON.parse(mempool.stdout.toString()).loaded !== true) return false
+      const saved = await rpcCall(
+        'gettxoutsetinfo',
+        ['none', 'null', 'false'],
+        {
+          abort: signal,
+          timeout: null,
+        },
       )
-      if (saved.exitCode !== 0) return
+      if (saved.exitCode !== 0) return false
+    } else if (reindexFlag) {
+      const ready = await rpcCall('getrpcinfo', [], { abort: signal })
+      if (ready.exitCode !== 0) return false
     }
-    await storeJson.merge(effects, {
-      reindexBlockchain: false,
-      reindexChainstate: false,
+    if (!sameLaunch()) return false
+
+    // A retry after the checkpoint must omit the switch during the store write.
+    reindexFlag = null
+    await storeJson.update(effects, (current) => {
+      if (signal.aborted || !current || current.reindex?.id !== request.id)
+        return null
+      return { ...current, reindex: null }
     })
-    reindexBlockchain = false
-    reindexChainstate = false
+    if (signal.aborted) return false
+    pendingReindex = null
+    return true
   }
 
   /**
@@ -214,7 +195,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     message: i18n('Excluded by onlynet'),
   })
 
-  return sdk.Daemons.of(effects)
+  const daemons = sdk.Daemons.of(effects)
     .addOneshot('nocow', {
       subcontainer: null,
       exec: {
@@ -256,12 +237,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
         // Read again on every launch. With `fn`, a stop that arrives while the
         // SDK launches BCHN would not reach it.
         get command(): [string, ...string[]] {
-          return [
-            'bitcoind',
-            ...daemonArgs,
-            ...(reindexBlockchain ? ['-reindex'] : []),
-            ...(reindexChainstate ? ['-reindex-chainstate'] : []),
-          ]
+          launch += 1
+          return reindexFlag
+            ? ['bitcoind', ...daemonArgs, reindexFlag]
+            : ['bitcoind', ...daemonArgs]
         },
         // BCHN flushes its databases on exit; a shorter timeout corrupts
         // chainstate on a slow disk.
@@ -317,7 +296,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
               }
             const stdout = res.stdout.toString()
             const info: GetBlockchainInfo = JSON.parse(stdout)
-            await clearReindexFlags(info)
             const pct = info.verificationprogress * 100
             // Only "syncing" while genuinely behind. On regtest (and a node at
             // the tip) initialblockdownload can stay true with verificationprogress
@@ -457,4 +435,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: [],
     })
+
+  if (!pendingReindex) return daemons
+  return daemons.addHealthCheck('reindex-checkpoint', {
+    ready: {
+      display: null,
+      trigger: sdk.trigger.statusTrigger(30_000, {
+        starting: 5_000,
+        loading: 5_000,
+      }),
+      fn: async (signal) =>
+        (await checkpointReindex(signal))
+          ? { result: 'success', message: null }
+          : { result: 'loading', message: 'Waiting for the reindex' },
+    },
+    requires: ['primary'],
+  })
 })
