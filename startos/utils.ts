@@ -129,6 +129,10 @@ export const mainMounts = sdk.Mounts.of().mountVolume({
   readonly: false,
 })
 
+export function isOnionAddress(address: string | undefined) {
+  return /\.onion(?::\d+)?$/i.test(address ?? '')
+}
+
 /** The onion addresses the Tor service publishes for the Peer interface. */
 export function peerOnions(effects: T.Effects) {
   return sdk.host.getOwn(
@@ -138,13 +142,11 @@ export function peerOnions(effects: T.Effects) {
       Object.values(host?.bindings ?? {})
         .flatMap((binding) => Object.values(binding.interfaces))
         .find((iface) => iface.id === peerInterfaceId)
-        ?.addressInfo.public.filter({
-          predicate: ({ metadata }) =>
-            metadata.kind === 'plugin' && metadata.packageId === 'tor',
-        })
+        ?.addressInfo.public.filter({ pluginId: 'tor' })
         .format('hostname-info')
         .map(({ hostname, port }) =>
           port === null ? hostname : `${hostname}:${port}`,
-        ) ?? [],
+        )
+        .sort() ?? [],
   )
 }

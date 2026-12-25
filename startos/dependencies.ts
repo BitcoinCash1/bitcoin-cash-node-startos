@@ -1,10 +1,10 @@
 import { sdk } from './sdk'
 import { bitcoinConfFile } from './fileModels/bitcoin.conf'
-import { peerOnions } from './utils'
+import { isOnionAddress, peerOnions } from './utils'
 
 const tor = sdk.Dependency.optional('tor', {
   description:
-    'Enables Tor onion routing for anonymous peer-to-peer connections. When Tor is installed and running, Bitcoin Cash Node automatically routes all connections through the Tor network for enhanced privacy.',
+    'Provides the Tor proxy for onion peers and publishes onion addresses added to the Peer interface.',
   metadata: {
     title: 'Tor',
     icon: 'https://raw.githubusercontent.com/Start9Labs/tor-startos/65faea17febc739d910e8c26ff4e61f6333487a8/icon.svg',
@@ -19,7 +19,8 @@ const tor = sdk.Dependency.optional('tor', {
         .const(effects)) ?? {}
     const onions = await peerOnions(effects).const()
     return !!(
-      [...onions, ...(externalip ?? [])].some((ip) => ip?.includes('.onion')) ||
+      onions.length ||
+      externalip?.some(isOnionAddress) ||
       onlynet?.includes('onion')
     )
   },
