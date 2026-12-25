@@ -56,8 +56,8 @@ Settings are actions on the service page, organized into four:
 - **RPC & Peers Settings** — RPC timeout, threads, and work-queue depth; maximum
   connections (default 125); upload target; bloom-filter serving; allowed networks;
   and manual peers (`addnode`).
-- **Mempool & Block Policy** — mempool size, minimum relay fee, expiry, and
-  excessive block size (default 32 MB).
+- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0), expiry,
+  and excessive block size (default 32 MB).
 
 ## Tor networking
 
@@ -82,7 +82,7 @@ Beyond the four configuration actions above, the service exposes:
 - **Generate RPC Credentials** — create a new `rpcauth` entry for an external service; the password is shown once.
 - **Delete RPC Users** — remove `rpcauth` entries.
 - **Reindex Blockchain** — re-verify every block from genesis (rebuilds index and chainstate).
-- **Reindex Chainstate** — rebuild the UTXO set from stored block files.
+- **Reindex Chainstate** — rebuild the UTXO set from stored block files. Not available while a **Prune Target** is set.
 - **Delete Peer List** — remove the selected network's peer list. Stop the service first.
 - **Delete Transaction Index** — remove the selected network's transaction index. Stop the service first.
 - **Delete Test Network Data** — free disk space by deleting blocks, chainstate, and indexes from test networks. Switch away from a network and stop the service before deleting its data. Wallets and mainnet data are kept.

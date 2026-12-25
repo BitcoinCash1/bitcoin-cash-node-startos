@@ -53,7 +53,12 @@ export const networkConfig = sdk.Action.withInput(
       }
     }
 
-    await storeJson.merge(effects, { network: next, fullySynced: false })
+    // Reindex requests apply only to the network on which they were made.
+    await storeJson.merge(effects, {
+      network: next,
+      fullySynced: false,
+      reindex: null,
+    })
     await effects.restart()
 
     return {

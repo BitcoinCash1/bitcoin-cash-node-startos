@@ -31,8 +31,7 @@ export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
     .setPostRestore(async (effects) => {
       await storeJson.merge(effects, {
         fullySynced: false,
-        reindexBlockchain: false,
-        reindexChainstate: false,
+        reindex: null,
       })
     }),
 )

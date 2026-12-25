@@ -24,8 +24,7 @@ export const seedFiles = sdk.setupOnInit(async (effects, kind) => {
     zmqEnabled: true,
     network: 'mainnet',
     initialized: true,
-    reindexBlockchain: false,
-    reindexChainstate: false,
+    reindex: null,
     fullySynced: false,
   })
 
