@@ -20,18 +20,23 @@ const REMOVED_OPTIONS = [
 ]
 
 export const current = VersionInfo.of({
-  version: '29.2.0:7',
+  version: '29.2.0:8',
   releaseNotes: {
-    en_US: `- Fix: BCHN now announces an onion address that you add to its Peer Interface, so other nodes can find yours and connect through Tor. Until now it did that only if you also wrote the address into bitcoin.conf. BCHN restarts by itself when you add or remove one.
-- The Tor health check now reports inbound connections once the Peer Interface has an onion address.`,
-    es_ES: `- Corrección: BCHN ahora anuncia la dirección onion que usted añada a su Interfaz de pares, para que otros nodos puedan encontrar el suyo y conectarse a través de Tor. Hasta ahora solo lo hacía si además escribía la dirección en bitcoin.conf. BCHN se reinicia solo cuando añade o quita una.
-- La comprobación de estado de Tor indica ahora conexiones entrantes en cuanto la Interfaz de pares tiene una dirección onion.`,
-    de_DE: `- Korrektur: BCHN gibt eine Onion-Adresse, die Sie seiner Peer-Schnittstelle hinzufügen, jetzt an andere Knoten weiter, damit diese Ihren Knoten finden und sich über Tor verbinden können. Bisher geschah das nur, wenn Sie die Adresse auch in bitcoin.conf eingetragen hatten. BCHN startet von selbst neu, wenn Sie eine hinzufügen oder entfernen.
-- Die Tor-Prüfung meldet jetzt eingehende Verbindungen, sobald die Peer-Schnittstelle eine Onion-Adresse hat.`,
-    pl_PL: `- Poprawka: BCHN ogłasza teraz innym węzłom adres onion dodany do Interfejsu węzłów, dzięki czemu mogą one znaleźć ten węzeł i połączyć się z nim przez Tor. Dotychczas działo się tak tylko wtedy, gdy adres wpisano także do bitcoin.conf. BCHN uruchamia się ponownie samo po dodaniu lub usunięciu takiego adresu.
-- Kontrola stanu Tor zgłasza teraz połączenia przychodzące, gdy tylko Interfejs węzłów ma adres onion.`,
-    fr_FR: `- Correction : BCHN annonce désormais l’adresse onion que vous ajoutez à son Interface des pairs, afin que d’autres nœuds puissent trouver le vôtre et s’y connecter par Tor. Jusqu’ici, il ne le faisait que si vous inscriviez aussi l’adresse dans bitcoin.conf. BCHN redémarre de lui-même lorsque vous en ajoutez ou en retirez une.
-- Le contrôle Tor indique désormais des connexions entrantes dès que l’Interface des pairs a une adresse onion.`,
+    en_US: `- Fix: BCHN keeps to your own announcement settings in bitcoin.conf. Before, it could announce the onion address of its Peer Interface although an included file, or a section with a comment behind its name, said noexternalip=1.
+- Fix: with listen=0 or connect in bitcoin.conf, BCHN no longer restarts when you add or remove an onion address.
+- The Tor health check now says whether BCHN announces the onion address of the Peer Interface, uses one from bitcoin.conf or announces none.`,
+    es_ES: `- Corrección: BCHN respeta sus propios ajustes de anuncio en bitcoin.conf. Antes podía anunciar la dirección onion de su Interfaz de pares aunque un archivo incluido, o una sección con un comentario tras su nombre, indicara noexternalip=1.
+- Corrección: con listen=0 o connect en bitcoin.conf, BCHN ya no se reinicia cuando usted añade o quita una dirección onion.
+- La comprobación de estado de Tor indica ahora si BCHN anuncia la dirección onion de la Interfaz de pares, usa una de bitcoin.conf o no anuncia ninguna.`,
+    de_DE: `- Korrektur: BCHN hält sich an Ihre eigenen Einstellungen zur Bekanntgabe in bitcoin.conf. Bisher konnte es die Onion-Adresse seiner Peer-Schnittstelle bekannt geben, obwohl eine eingebundene Datei oder ein Abschnitt mit einem Kommentar hinter dem Namen noexternalip=1 enthielt.
+- Korrektur: Mit listen=0 oder connect in bitcoin.conf startet BCHN nicht mehr neu, wenn Sie eine Onion-Adresse hinzufügen oder entfernen.
+- Die Tor-Prüfung sagt jetzt, ob BCHN die Onion-Adresse der Peer-Schnittstelle bekannt gibt, eine aus bitcoin.conf verwendet oder keine bekannt gibt.`,
+    pl_PL: `- Poprawka: BCHN trzyma się własnych ustawień ogłaszania z bitcoin.conf. Wcześniej mógł ogłaszać adres onion swojego Interfejsu węzłów, mimo że dołączony plik albo sekcja z komentarzem za nazwą zawierały noexternalip=1.
+- Poprawka: przy listen=0 lub connect w bitcoin.conf BCHN nie uruchamia się już ponownie po dodaniu lub usunięciu adresu onion.
+- Kontrola stanu Tor podaje teraz, czy BCHN ogłasza adres onion Interfejsu węzłów, używa adresu z bitcoin.conf, czy nie ogłasza żadnego.`,
+    fr_FR: `- Correction : BCHN respecte vos propres réglages d’annonce dans bitcoin.conf. Auparavant, il pouvait annoncer l’adresse onion de son Interface des pairs alors qu’un fichier inclus, ou une section avec un commentaire après son nom, indiquait noexternalip=1.
+- Correction : avec listen=0 ou connect dans bitcoin.conf, BCHN ne redémarre plus lorsque vous ajoutez ou retirez une adresse onion.
+- Le contrôle Tor indique désormais si BCHN annonce l’adresse onion de l’Interface des pairs, en utilise une de bitcoin.conf ou n’en annonce aucune.`,
   },
   migrations: {
     up: async ({ effects }) => {

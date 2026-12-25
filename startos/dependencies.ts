@@ -1,7 +1,7 @@
 import { sdk } from './sdk'
 import { bitcoinConfFile } from './fileModels/bitcoin.conf'
 import { torDescription } from './manifest/i18n'
-import { peerOnions } from './utils'
+import { isOnionAddress, peerOnions } from './utils'
 
 const tor = sdk.Dependency.optional('tor', {
   description: torDescription,
@@ -19,7 +19,8 @@ const tor = sdk.Dependency.optional('tor', {
         .const(effects)) ?? {}
     const onions = await peerOnions(effects).const()
     return !!(
-      [...onions, ...(externalip ?? [])].some((ip) => ip?.includes('.onion')) ||
+      onions.length ||
+      externalip?.some(isOnionAddress) ||
       onlynet?.includes('onion')
     )
   },

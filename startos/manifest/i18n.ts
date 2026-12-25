@@ -31,13 +31,13 @@ export const long = {
 
 export const torDescription = {
   en_US:
-    'Enables Tor onion routing for anonymous peer-to-peer connections. When Tor is installed and running, Bitcoin Cash Node automatically routes all connections through the Tor network for enhanced privacy.',
+    'Provides the Tor proxy for onion peers and publishes onion addresses added to the Peer Interface.',
   es_ES:
-    'Activa el enrutamiento onion de Tor para conexiones anónimas entre pares. Cuando Tor está instalado y en ejecución, Bitcoin Cash Node enruta automáticamente todas las conexiones a través de la red Tor para una mayor privacidad.',
+    'Proporciona el proxy Tor para los pares onion y publica las direcciones onion añadidas a la Interfaz de pares.',
   de_DE:
-    'Ermöglicht Tor-Onion-Routing für anonyme Peer-to-Peer-Verbindungen. Wenn Tor installiert ist und läuft, leitet Bitcoin Cash Node alle Verbindungen automatisch über das Tor-Netzwerk, um die Privatsphäre zu verbessern.',
+    'Stellt den Tor-Proxy für Onion-Peers bereit und veröffentlicht Onion-Adressen, die Sie der Peer-Schnittstelle hinzufügen.',
   pl_PL:
-    'Włącza trasowanie cebulowe Tor dla anonimowych połączeń peer-to-peer. Gdy Tor jest zainstalowany i uruchomiony, Bitcoin Cash Node automatycznie kieruje wszystkie połączenia przez sieć Tor, zapewniając większą prywatność.',
+    'Udostępnia proxy Tor dla węzłów onion i publikuje adresy onion dodane do Interfejsu węzłów.',
   fr_FR:
-    'Active le routage en oignon Tor pour des connexions pair à pair anonymes. Lorsque Tor est installé et en cours d’exécution, Bitcoin Cash Node fait automatiquement passer toutes les connexions par le réseau Tor pour une meilleure confidentialité.',
+    'Fournit le proxy Tor pour les pairs onion et publie les adresses onion ajoutées à l’Interface des pairs.',
 }

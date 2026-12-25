@@ -21,7 +21,7 @@ const dict = {
   'Tor is not installed': 16,
   'Tor is not running': 17,
   'Inbound and outbound connections': 18,
-  'Outbound only. Add an onion address to enable inbound.': 19,
+  'Peer interface onion address configured for announcement': 19,
   Clearnet: 20,
   'Outbound only. Publish an IP address to enable inbound.': 21,
   // interfaces.ts
@@ -194,6 +194,8 @@ const dict = {
   'This BCHN release has expired and turned off its RPC. Update BCHN, or turn off Software Expiry in Node Settings.': 177,
   'These fields were provided by a task and cannot be edited': 178,
   'A Prune Target is set. Only Reindex Blockchain can rebuild the chainstate then.': 179,
+  'Onion external address set in bitcoin.conf': 180,
+  'No automatic onion announcement': 181,
 } as const
 
 /**
