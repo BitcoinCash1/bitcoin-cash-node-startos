@@ -56,8 +56,7 @@ Settings are actions on the service page, organized into four:
 - **RPC & Peers Settings** — RPC timeout, threads, and work-queue depth; maximum
   connections (default 125); upload target; bloom-filter serving; allowed networks;
   and manual peers (`addnode`).
-- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0), expiry,
-  and excessive block size (default 32 MB).
+- **Mempool & Block Policy** — mempool size, minimum relay fee (above 0), and expiry.
 
 ## Tor networking
 

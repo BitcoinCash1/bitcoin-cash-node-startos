@@ -60,7 +60,6 @@ export const shape = z.looseObject({
   minrelaytxfee: iniNumber,
   mempoolexpiry: iniNumber,
   persistmempool: iniBoolean,
-  excessiveblocksize: iniNumber,
   doublespendproof: iniBoolean,
   dbcache: iniNumber,
   dbbatchsize: iniNumber,
@@ -300,20 +299,6 @@ export const fullConfigSpec = InputSpec.of({
     placeholder: '336',
   }),
 
-  // ── Block Policy ──────────────────────────────────────────────────────────
-  excessiveblocksize: Value.number({
-    name: 'Excessive Block Size',
-    description:
-      'Max accepted block size in bytes. BCHN default: 32000000 (32 MB).',
-    required: false,
-    default: null,
-    min: 1000000,
-    max: null,
-    integer: true,
-    units: 'bytes',
-    placeholder: '32000000',
-  }),
-
   // ── Advanced ──────────────────────────────────────────────────────────────
   blocknotify: Value.text({
     name: 'Block Notify Script',
@@ -364,7 +349,6 @@ function fileToForm(
     maxmempool,
     minrelaytxfee,
     mempoolexpiry,
-    excessiveblocksize,
     dbcache,
     dbbatchsize,
     blocknotify,
@@ -400,7 +384,6 @@ function fileToForm(
     maxmempool,
     minrelaytxfee: Number(relayFeeText(minrelaytxfee)) || undefined,
     mempoolexpiry,
-    excessiveblocksize,
     dbcache,
     dbbatchsize,
     blocknotify: blocknotify?.trim() || undefined,
@@ -428,7 +411,6 @@ function formToFile(
     maxmempool,
     minrelaytxfee,
     mempoolexpiry,
-    excessiveblocksize,
     dbcache,
     dbbatchsize,
     blocknotify,
@@ -484,7 +466,9 @@ function formToFile(
     maxmempool: maxmempool ?? undefined,
     minrelaytxfee: relayFeeText(minrelaytxfee),
     mempoolexpiry: mempoolexpiry ?? undefined,
-    excessiveblocksize: excessiveblocksize ?? undefined,
+    // Removed in BCHN 29.2.0, which refuses to start with it. Left out of the
+    // shape, a value in the file would come back through `raw`.
+    excessiveblocksize: undefined,
     dbcache: dbcache ?? undefined,
     dbbatchsize: dbbatchsize ?? undefined,
     // The ini library reads only quoted values back unchanged, and quotes one
@@ -546,6 +530,18 @@ export function repairLegacyRelayFee(effects: T.Effects) {
       },
     )
     return repaired === defaults ? null : repaired + text.slice(defaults.length)
+  })
+}
+
+/** Takes out the option BCHN 29.2.0 removed. It is refused in network sections and with a network prefix too. */
+export function removeExcessiveBlockSize(effects: T.Effects) {
+  return bitcoinConfText.update(effects, (text) => {
+    if (text === null) return null
+    const kept = text.replace(
+      /^[ \t]*(?:\w+\.)?(?:no)?excessiveblocksize[ \t]*=[^\r\n]*(?:\r?\n|$)/gm,
+      '',
+    )
+    return kept === text ? null : kept
   })
 }
 

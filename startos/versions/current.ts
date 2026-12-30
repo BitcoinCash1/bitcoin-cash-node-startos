@@ -1,65 +1,33 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
-import { repairLegacyRelayFee } from '../fileModels/bitcoin.conf'
-import { newReindexRequest, storeJson } from '../fileModels/store.json'
+import { removeExcessiveBlockSize } from '../fileModels/bitcoin.conf'
 
 export const current = VersionInfo.of({
-  version: '29.0.0:19',
+  version: '29.2.0:0',
   releaseNotes: {
-    en_US: `- Fix: a finished reindex no longer repeats on restart. Reindex Blockchain retries until BCHN imports the existing block files, connects the imported chain, and saves the block index.
-- Fix: a Minimum Relay Fee of 0, below 0.000001 or with more than 8 decimals no longer stops BCHN from starting. For 0, the default fee is used.
-- Fix: a Block Notify Script with =, ; or # in it now runs as you typed it. If yours contains a semicolon or a backslash, enter it again.
-- Fix: an entry under Add Peers or a file name under Wallet Files no longer stops BCHN from starting on a test network. IPv6 peers under Add Peers now work too.
-- Reindex Chainstate is now disabled while a Prune Target is set, because a pruned node cannot finish it.
-- With default peer settings, BCHN restarts and updates its announcements when you add or remove an onion address on its Peer Interface. You no longer need to enter the address manually.
-- The Tor health check distinguishes automatic announcements from onion addresses set in bitcoin.conf.`,
-    es_ES: `- Corrección: al reiniciar, no se repite una reindexación terminada. Reindex Blockchain se reintenta hasta que BCHN importa los archivos de bloques existentes, conecta la cadena importada y guarda el índice de bloques.
-- Corrección: un Minimum Relay Fee de 0, inferior a 0.000001 o con más de 8 decimales ya no impide que BCHN se inicie. Con 0 se usa la comisión predeterminada.
-- Corrección: un Block Notify Script que contiene =, ; o # ahora se ejecuta tal como lo escribió. Si el suyo contiene un punto y coma o una barra invertida, vuelva a introducirlo.
-- Corrección: una entrada en Add Peers o un nombre de archivo en Wallet Files ya no impide que BCHN se inicie en una red de pruebas. Los pares IPv6 en Add Peers ahora también funcionan.
-- Reindex Chainstate está ahora desactivado mientras haya un Prune Target definido, porque un nodo podado no puede terminarlo.
-- Con los ajustes de pares predeterminados, BCHN se reinicia y actualiza sus anuncios al añadir o quitar una dirección onion en Peer Interface. Ya no es necesario introducir la dirección manualmente.
-- La comprobación de estado de Tor distingue los anuncios automáticos de las direcciones onion configuradas en bitcoin.conf.`,
-    de_DE: `- Korrektur: Eine abgeschlossene Neuindizierung wird beim Neustart nicht wiederholt. Reindex Blockchain wird erneut versucht, bis BCHN die vorhandenen Blockdateien importiert, die importierte Kette verbunden und den Blockindex gespeichert hat.
-- Korrektur: Eine Minimum Relay Fee von 0, unter 0.000001 oder mit mehr als 8 Nachkommastellen verhindert den Start von BCHN nicht mehr. Bei 0 gilt die Standardgebühr.
-- Korrektur: Ein Block Notify Script mit =, ; oder # wird jetzt so ausgeführt, wie Sie es eingegeben haben. Wenn Ihres ein Semikolon oder einen Backslash enthält, geben Sie es neu ein.
-- Korrektur: Ein Eintrag unter Add Peers oder ein Dateiname unter Wallet Files verhindert den Start von BCHN in einem Testnetz nicht mehr. IPv6-Peers unter Add Peers funktionieren jetzt auch.
-- Reindex Chainstate ist jetzt deaktiviert, solange ein Prune Target gesetzt ist, weil ein Node ohne alle Blöcke es nicht abschließen kann.
-- Mit den Standard-Peer-Einstellungen startet BCHN neu und aktualisiert seine Ankündigungen, wenn Sie unter Peer Interface eine Onion-Adresse hinzufügen oder entfernen. Sie müssen die Adresse nicht mehr manuell eintragen.
-- Die Tor-Prüfung unterscheidet automatische Ankündigungen von Onion-Adressen, die in bitcoin.conf eingetragen sind.`,
-    pl_PL: `- Poprawka: ukończone indeksowanie nie powtarza się po restarcie. Reindex Blockchain jest ponawiane do czasu, aż BCHN zaimportuje istniejące pliki bloków, połączy zaimportowany łańcuch i zapisze indeks bloków.
-- Poprawka: Minimum Relay Fee równe 0, niższe niż 0.000001 lub mające więcej niż 8 miejsc po przecinku nie uniemożliwia już uruchomienia BCHN. Przy 0 używana jest opłata domyślna.
-- Poprawka: Block Notify Script zawierający =, ; lub # działa teraz tak, jak go wpisano. Jeśli zawiera średnik lub ukośnik wsteczny, wpisz go ponownie.
-- Poprawka: wpis w Add Peers lub nazwa pliku w Wallet Files nie uniemożliwia już uruchomienia BCHN w sieci testowej. Węzły IPv6 w Add Peers też już działają.
-- Reindex Chainstate jest teraz wyłączone, gdy ustawiono Prune Target, ponieważ węzeł bez wszystkich bloków nie może go ukończyć.
-- Przy domyślnych ustawieniach połączeń BCHN uruchamia się ponownie i aktualizuje ogłaszane adresy po dodaniu lub usunięciu adresu onion w Peer Interface. Nie trzeba już wpisywać adresu ręcznie.
-- Kontrola stanu Tor odróżnia automatyczne ogłoszenia od adresów onion wpisanych w bitcoin.conf.`,
-    fr_FR: `- Correction : une réindexation terminée ne se répète plus au redémarrage. Reindex Blockchain est relancé jusqu’à ce que BCHN importe les fichiers de blocs existants, connecte la chaîne importée et enregistre l’index des blocs.
-- Correction : un Minimum Relay Fee de 0, inférieur à 0.000001 ou avec plus de 8 décimales n’empêche plus BCHN de démarrer. Avec 0, les frais par défaut sont utilisés.
-- Correction : un Block Notify Script contenant =, ; ou # s’exécute désormais tel que vous l’avez saisi. Si le vôtre contient un point-virgule ou une barre oblique inverse, saisissez-le à nouveau.
-- Correction : une entrée dans Add Peers ou un nom de fichier dans Wallet Files n’empêche plus BCHN de démarrer sur un réseau de test. Les pairs IPv6 dans Add Peers fonctionnent désormais aussi.
-- Reindex Chainstate est désormais désactivé tant qu’un Prune Target est défini, car un nœud élagué ne peut pas le terminer.
-- Avec les paramètres de pairs par défaut, BCHN redémarre et met à jour ses annonces lorsque vous ajoutez ou retirez une adresse onion dans Peer Interface. Il n’est plus nécessaire de saisir l’adresse manuellement.
-- Le contrôle Tor distingue les annonces automatiques des adresses onion définies dans bitcoin.conf.`,
+    en_US: `- Updates Bitcoin Cash Node from 29.0.0 to 29.2.0. Full release notes: https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.1.0 and https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.2.0
+- The built-in wallet and signing RPC calls now use Schnorr signatures. If a tool or a multisig cosigner of yours uses ECDSA signatures, add signschnorr=0 to bitcoin.conf.
+- Excessive Block Size is gone from Mempool & Block Policy. BCHN 29.2.0 no longer has this option, so a saved value is removed. The block size limit follows the consensus rules.
+- The RPC call getexcessiveblock no longer exists.`,
+    es_ES: `- Actualiza Bitcoin Cash Node de 29.0.0 a 29.2.0. Notas de la versión completas: https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.1.0 y https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.2.0
+- La cartera integrada y las llamadas RPC de firma usan ahora firmas Schnorr. Si una herramienta o un cofirmante multifirma usa firmas ECDSA, añada signschnorr=0 a bitcoin.conf.
+- Excessive Block Size desaparece de Mempool & Block Policy. BCHN 29.2.0 ya no tiene esta opción, así que se elimina el valor guardado. El límite del tamaño de bloque sigue las reglas de consenso.
+- La llamada RPC getexcessiveblock ya no existe.`,
+    de_DE: `- Aktualisiert Bitcoin Cash Node von 29.0.0 auf 29.2.0. Vollständige Versionshinweise: https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.1.0 und https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.2.0
+- Die eingebaute Wallet und die RPC-Aufrufe zum Signieren verwenden jetzt Schnorr-Signaturen. Wenn ein Werkzeug oder ein Multisig-Mitunterzeichner ECDSA-Signaturen verwendet, tragen Sie signschnorr=0 in bitcoin.conf ein.
+- Excessive Block Size entfällt aus Mempool & Block Policy. BCHN 29.2.0 hat diese Option nicht mehr, deshalb wird ein gespeicherter Wert entfernt. Die Grenze der Blockgröße folgt den Konsensregeln.
+- Den RPC-Aufruf getexcessiveblock gibt es nicht mehr.`,
+    pl_PL: `- Aktualizuje Bitcoin Cash Node z 29.0.0 do 29.2.0. Pełne informacje o wydaniu: https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.1.0 i https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.2.0
+- Wbudowany portfel i wywołania RPC do podpisywania używają teraz podpisów Schnorra. Jeśli narzędzie lub współsygnatariusz multisig używa podpisów ECDSA, dodaj signschnorr=0 do bitcoin.conf.
+- Excessive Block Size znika z Mempool & Block Policy. BCHN 29.2.0 nie ma już tej opcji, więc zapisana wartość jest usuwana. Limit rozmiaru bloku wynika z reguł konsensusu.
+- Wywołanie RPC getexcessiveblock już nie istnieje.`,
+    fr_FR: `- Met à jour Bitcoin Cash Node de 29.0.0 à 29.2.0. Notes de version complètes : https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.1.0 et https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.2.0
+- Le portefeuille intégré et les appels RPC de signature utilisent désormais des signatures Schnorr. Si un outil ou un cosignataire multisig utilise des signatures ECDSA, ajoutez signschnorr=0 à bitcoin.conf.
+- Excessive Block Size disparaît de Mempool & Block Policy. BCHN 29.2.0 n’a plus cette option, une valeur enregistrée est donc supprimée. La limite de taille des blocs suit les règles de consensus.
+- L’appel RPC getexcessiveblock n’existe plus.`,
   },
   migrations: {
     up: async ({ effects }) => {
-      await repairLegacyRelayFee(effects)
-      await storeJson.update(effects, (store) => {
-        if (!store) return null
-        const { reindexBlockchain, reindexChainstate, ...next } = store
-        if (reindexBlockchain === undefined && reindexChainstate === undefined)
-          return null
-        const kind =
-          reindexBlockchain === true
-            ? 'blockchain'
-            : reindexChainstate === true
-              ? 'chainstate'
-              : null
-        return {
-          ...next,
-          reindex: next.reindex ?? (kind ? newReindexRequest(kind) : null),
-        }
-      })
+      await removeExcessiveBlockSize(effects)
     },
     down: IMPOSSIBLE,
   },

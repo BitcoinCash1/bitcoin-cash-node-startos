@@ -5,8 +5,7 @@ export const mempoolConfig = sdk.Action.withInput(
   'mempool-config',
   async ({ effects }) => ({
     name: 'Mempool & Block Policy',
-    description:
-      'Configure mempool size, relay fees, expiry, and excessive block size.',
+    description: 'Configure mempool size, relay fees, and expiry.',
     warning: null,
     allowedStatuses: 'any',
     group: 'Configuration',
@@ -16,7 +15,6 @@ export const mempoolConfig = sdk.Action.withInput(
     maxmempool: true,
     minrelaytxfee: true,
     mempoolexpiry: true,
-    excessiveblocksize: true,
   }),
   async ({ effects }) => bitcoinConfFile.read().once(),
   async ({ effects, input }) => {

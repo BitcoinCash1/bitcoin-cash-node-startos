@@ -35,13 +35,15 @@
 
 ## Image and Container Runtime
 
-One upstream image, consumed unmodified.
+One image, built by the `Dockerfile` from BCHN's official release binaries.
 
 | Property      | Value                                                           |
 | ------------- | --------------------------------------------------------------- |
-| Image         | `mainnet/bitcoin-cash-node`                                     |
+| Image         | `Dockerfile`: Debian trixie-slim plus the release tarball       |
 | Architectures | x86_64, aarch64 (both native)                                   |
 | Command       | `bitcoind`, with the network-dependent settings passed as flags |
+
+**The binaries are BCHN's own, unmodified.** `mainnet/bitcoin-cash-node` has no image for 29.2.0, so the `Dockerfile` installs the official tarballs in the same layout. Their sha256 is pinned from a `SHA256SUMS` that two BCHN maintainers signed (see [UPDATING.md](UPDATING.md)); a download that does not match fails the build.
 
 | Subcontainer | Purpose                                                                       |
 | ------------ | ----------------------------------------------------------------------------- |
@@ -127,7 +129,7 @@ Two named interfaces, plus four ZeroMQ ports bound without one.
 
 **The ZeroMQ ports are bridge-only.** ZeroMQ has no authentication, and the streams include the node's own transactions as it broadcasts them, so each port is bound on its own host (`zmq`, `zmq-tx`, `zmq-dsp-hash`, `zmq-dsp-raw`) with no exported interface. That keeps them on loopback and the LXC bridge — never the LAN, never the internet — and none of them appears on the service page. A dependent on the same server resolves each with `sdk.host.getBridgeAddress({ packageId: 'bitcoincashd', hostId, internalPort })`; an app running off the server cannot subscribe.
 
-**The ZeroMQ ports listen on IPv4 only:** BCHN v29.0.0 never sets `ZMQ_IPV6` (`src/zmq/zmqpublishnotifier.cpp:84-91`), so a `tcp://[::]` bind fails; subscribers use the IPv4 bridge address.
+**The ZeroMQ ports listen on IPv4 only:** BCHN v29.2.0 never sets `ZMQ_IPV6` (`src/zmq/zmqpublishnotifier.cpp:84-91`), so a `tcp://[::]` bind fails; subscribers use the IPv4 bridge address.
 
 **The DSP streams are always on.** Double Spend Proof is a Bitcoin Cash feature with no equivalent elsewhere, and merchants' point-of-sale software depends on it, so it is not made optional.
 
@@ -193,7 +195,7 @@ Connection limits, allowed networks, external addresses, and added nodes.
 
 ### Mempool & Block Policy — Configuration
 
-Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.conf`; a running node restarts when a setting changes. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. It also refuses exponents and more than 8 decimals, so the fee is rounded to 8 decimals and written out in full (`0.00000050`, not `5e-7`). An update repairs legacy default-section relay fees without rewriting other settings.
+Mempool size and expiry, and relay fee. `excessiveblocksize` is not offered: BCHN 29.2.0 removed it and refuses to start with it, so the update takes it out of `bitcoin.conf` line by line, and saving a form drops it from the top of the file. Writes `bitcoin.conf`; a running node restarts when a setting changes. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. It also refuses exponents and more than 8 decimals, so the fee is rounded to 8 decimals and written out in full (`0.00000050`, not `5e-7`). An update repairs legacy default-section relay fees without rewriting other settings.
 
 ### Credentials — three actions
 
@@ -215,7 +217,7 @@ Mempool size and expiry, relay fee, and excessive block size. Writes `bitcoin.co
 
 - **Reindex Blockchain is the expensive one** — hours to days. Reach for Reindex Chainstate first: it rebuilds only the UTXO set from blocks already on disk and is far quicker. It is disabled while a Prune Target is set, because BCHN needs every block for it. Both set a one-shot flag and restart.
 - **A full reindex retries until BCHN has a saved block index.** BCHN can mark an interrupted scan as finished on shutdown. The package keeps `-reindex` until `getmempoolinfo` reports that BCHN has finished importing and connecting the imported chain, then flushes the index with `gettxoutsetinfo`. A stop or crash before this checkpoint retries the full rebuild; a restart after it does not. `-reindex-chainstate` is removed once the RPC answers. Changing networks cancels the old network's pending request.
-- **On Chipnet a pending request stays set.** BCHN 29.0.0 has refused every RPC call there except `stop` since 15 November 2026. The package cannot confirm the checkpoint there, so every launch starts the reindex over until the network is changed.
+- **On Chipnet a pending request stays set.** BCHN 29.2.0, like 29.0.0, refuses every RPC call there except `stop` since 15 November 2026. The package cannot confirm the checkpoint there, so every launch starts the reindex over until the network is changed.
 - **Delete Transaction Index** is the targeted fix for a corrupted index. With the index still enabled, the next start rebuilds it, which takes hours but does not touch the chain.
 - **Delete Peer List** requires the service to be stopped. The node must rediscover peers after it starts.
 
@@ -282,7 +284,7 @@ The `rpcauth` entries surviving is what stops a restore from breaking every depe
 
 ```yaml
 package_id: bitcoincashd # note: the title is "Bitcoin Cash Node (BCHN)"
-image: mainnet/bitcoin-cash-node
+image: Dockerfile # debian:trixie-slim plus the BCHN release tarball
 architectures:
   - x86_64
   - aarch64
