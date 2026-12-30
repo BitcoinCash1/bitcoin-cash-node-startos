@@ -558,7 +558,9 @@ function* bchnConfigLines(text: string) {
       prefix = `${content.slice(1, -1)}.`
     } else if (!content.startsWith('-') && equalsAt > 0) {
       const key = content.slice(0, equalsAt).replace(bchnConfigWhitespace, '')
-      const value = content.slice(equalsAt + 1).replace(bchnConfigWhitespace, '')
+      const value = content
+        .slice(equalsAt + 1)
+        .replace(bchnConfigWhitespace, '')
       yield { line, key: prefix + key, value }
       continue
     }
