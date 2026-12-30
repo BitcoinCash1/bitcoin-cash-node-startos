@@ -4,6 +4,7 @@
 # 29.2.0. This one has the same layout: Debian trixie-slim plus the release
 # tarball. The checksums are pinned from SHA256SUMS.<version>.asc, signed by two
 # BCHN maintainers (see UPDATING.md).
+# Migrations use realpath in this image to resolve includeconf paths.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ARG BCHN_VERSION=29.2.0
@@ -36,7 +37,7 @@ RUN set -eu; \
       "/tmp/bitcoin-cash-node-${BCHN_VERSION}/bin/bitcoin-wallet" \
       /usr/local/bin/; \
     rm -rf /tmp/*; \
-    bitcoind -version | head -1
+    bitcoind -version
 
 ENV BITCOIN_DATA=/data
 RUN mkdir -p /data

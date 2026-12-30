@@ -195,7 +195,7 @@ Connection limits, allowed networks, external addresses, and added nodes.
 
 ### Mempool & Block Policy — Configuration
 
-Mempool size and expiry, and relay fee. `excessiveblocksize` is not offered: BCHN 29.2.0 removed it and refuses to start with it, so the update takes it out of `bitcoin.conf` line by line, and saving a form drops it from the top of the file. Writes `bitcoin.conf`; a running node restarts when a setting changes. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. It also refuses exponents and more than 8 decimals, so the fee is rounded to 8 decimals and written out in full (`0.00000050`, not `5e-7`). An update repairs legacy default-section relay fees without rewriting other settings.
+Mempool size and expiry, and relay fee. `excessiveblocksize` is not offered: BCHN 29.2.0 refuses to start with it. The package removes it from `bitcoin.conf` and its direct includes in the data volume on upgrade, without rewriting other settings. Saving a form drops it from `bitcoin.conf`. Writes `bitcoin.conf`; a running node restarts when a setting changes. The relay fee must be above 0: BCHN refuses to start with `minrelaytxfee=0`, so a 0 saved by an older release reads as unset. It also refuses exponents and more than 8 decimals, so the fee is rounded to 8 decimals and written out in full (`0.00000050`, not `5e-7`). An update repairs legacy default-section relay fees without rewriting other settings.
 
 ### Credentials — three actions
 

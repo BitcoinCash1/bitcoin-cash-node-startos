@@ -1,3 +1,4 @@
+import { bchnImageId } from '../manifest'
 import { sdk } from '../sdk'
 import { readNetwork } from '../fileModels/store.json'
 import {
@@ -73,7 +74,7 @@ export const deleteTestNetworkData = sdk.Action.withInput(
     )
     await sdk.SubContainer.withTemp(
       effects,
-      { imageId: 'bitcoin-cash-node' },
+      { imageId: bchnImageId },
       mainMounts,
       'delete-test-net-data',
       async (sub) => {

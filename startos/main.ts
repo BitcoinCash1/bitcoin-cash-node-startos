@@ -1,5 +1,6 @@
 import { utils } from '@start9labs/start-sdk'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
+import { bchnImageId } from './manifest'
 import { sdk } from './sdk'
 import {
   rootDir,
@@ -119,7 +120,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const nodeSub = sdk.SubContainer.of(
     effects,
-    { imageId: 'bitcoin-cash-node' },
+    { imageId: bchnImageId },
     mainMounts,
     'node-sub',
   )

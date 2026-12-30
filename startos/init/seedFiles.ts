@@ -2,10 +2,16 @@ import { utils } from '@start9labs/start-sdk'
 import { totalmem } from 'os'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
-import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
+import {
+  bitcoinConfFile,
+  removeExcessiveBlockSize,
+} from '../fileModels/bitcoin.conf'
 
 export const seedFiles = sdk.setupOnInit(async (effects, kind) => {
   if (kind !== 'install') return
+
+  // Soft uninstall can retain bitcoin.conf without a data version.
+  await removeExcessiveBlockSize(effects)
 
   const rpcPassword = utils.getDefaultString({
     charset: 'a-z,A-Z,0-9',
