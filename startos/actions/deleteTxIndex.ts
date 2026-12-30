@@ -1,3 +1,4 @@
+import { bchnImageId } from '../manifest'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { readNetwork } from '../fileModels/store.json'
@@ -22,7 +23,7 @@ export const deleteTxIndex = sdk.Action.withoutInput(
     const index = networkDataVolumePath(network, 'indexes/txindex/')
     await sdk.SubContainer.withTemp(
       effects,
-      { imageId: 'bitcoin-cash-node' },
+      { imageId: bchnImageId },
       mainMounts,
       'delete-txindex',
       async (sub) => {

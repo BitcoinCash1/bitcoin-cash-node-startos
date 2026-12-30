@@ -1,4 +1,5 @@
 import { T } from '@start9labs/start-sdk'
+import { bchnImageId } from '../manifest'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
 import {
@@ -31,7 +32,7 @@ export const runtimeInfo = sdk.Action.withoutInput(
 
     return sdk.SubContainer.withTemp(
       effects,
-      { imageId: 'bitcoin-cash-node' },
+      { imageId: bchnImageId },
       mainMounts,
       'runtime-info',
       async (sub) => {

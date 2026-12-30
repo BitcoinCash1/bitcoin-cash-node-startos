@@ -1,6 +1,7 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 import {
   bitcoinConfFile,
+  removeExcessiveBlockSize,
   repairLegacyRelayFee,
 } from '../fileModels/bitcoin.conf'
 import { newReindexRequest, storeJson } from '../fileModels/store.json'
@@ -12,12 +13,8 @@ import { newReindexRequest, storeJson } from '../fileModels/store.json'
  */
 const ALLOW_DOWNGRADE = false
 
-/** BCHN 23.1.0 removed both limits, and 29.2.0 the block size. */
-const REMOVED_OPTIONS = [
-  'limitancestorcount',
-  'limitdescendantcount',
-  'excessiveblocksize',
-]
+/** BCHN 23.1.0 removed both limits. */
+const REMOVED_OPTIONS = ['limitancestorcount', 'limitdescendantcount']
 
 export const current = VersionInfo.of({
   version: '29.2.0:8',
@@ -43,6 +40,7 @@ export const current = VersionInfo.of({
       // BCHN refuses to start with a relay fee of 0, with an exponent or with
       // more than 8 decimals. Only that line changes.
       await repairLegacyRelayFee(effects)
+      await removeExcessiveBlockSize(effects)
       // It also refuses an option it has removed and a prune target from 2 to
       // 549. Any other file stays as it is, because a rewrite can change lines
       // added by hand.

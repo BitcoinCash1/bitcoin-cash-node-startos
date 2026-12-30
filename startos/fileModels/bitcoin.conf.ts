@@ -1,7 +1,16 @@
 import { FileHelper, T, z } from '@start9labs/start-sdk'
+import { stat } from 'node:fs/promises'
 import { totalmem } from 'os'
+import { bchnImageId } from '../manifest'
 import { sdk } from '../sdk'
-import { confSection, dspZmqBundle, Network, zmqBundle } from '../utils'
+import {
+  confSection,
+  dspZmqBundle,
+  mainMounts,
+  Network,
+  rootDir,
+  zmqBundle,
+} from '../utils'
 import { i18n } from '../i18n'
 
 // INI coercion helpers: INI parsing returns strings, with duplicate keys producing arrays.
@@ -74,14 +83,22 @@ export const shape = z.looseObject({
   wallet: iniStringArray,
 })
 
-function stringifyPrimitives(a: unknown): unknown {
-  if (a && typeof a === 'object') {
-    if (Array.isArray(a)) return a.map(stringifyPrimitives)
+const obsoleteBlockSizeKey = /^(?:[^.]*\.)?(?:no)?excessiveblocksize$/
+
+function isConfigSection(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function encodeBchnConfigValues(a: unknown): unknown {
+  if (Array.isArray(a)) return a.map(encodeBchnConfigValues)
+  if (isConfigSection(a)) {
     return Object.fromEntries(
-      Object.entries(a as Record<string, unknown>).map(([k, v]) => [
-        k,
-        stringifyPrimitives(v),
-      ]),
+      Object.entries(a)
+        .filter(
+          ([key, value]) =>
+            isConfigSection(value) || !obsoleteBlockSizeKey.test(key),
+        )
+        .map(([key, value]) => [key, encodeBchnConfigValues(value)]),
     )
   } else if (typeof a === 'boolean') {
     return a ? 1 : 0
@@ -500,13 +517,11 @@ function formToFile(
     mempoolexpiry: mempoolexpiry ?? undefined,
     // Written only when turned off; BCHN's own default is expire=1.
     expire: expire === false ? false : undefined,
-    // Bitcoin Cash Node removed these options (23.1.0 the limits, 29.2.0
-    // excessiveblocksize), and an unknown option stops it from starting. The
-    // shape is loose, so a stale conf would carry them through `...raw`; strip
-    // them on every write.
+    // Bitcoin Cash Node removed these options in 23.1.0, and an unknown option
+    // stops it from starting. The shape is loose, so a stale conf would carry
+    // them through `...raw`; strip them on every write.
     limitancestorcount: undefined,
     limitdescendantcount: undefined,
-    excessiveblocksize: undefined,
     dbcache: dbcache ?? undefined,
     dbbatchsize: dbbatchsize ?? undefined,
     // The ini library reads only quoted values back unchanged, and quotes one
@@ -531,7 +546,7 @@ export const bitcoinConfFile = FileHelper.ini(
     // something touches the file, as chattr in the nocow step does.
     onRead: (a) => fileToForm(shape.parse(structuredClone(a))),
     onWrite: (a) =>
-      stringifyPrimitives(formToFile(a)) as Record<string, unknown>,
+      encodeBchnConfigValues(formToFile(a)) as Record<string, unknown>,
   },
 )
 
@@ -571,6 +586,106 @@ export function repairLegacyRelayFee(effects: T.Effects) {
   })
 }
 
+const bchnConfigWhitespace = /^[ \t\r\n]+|[ \t\r\n]+$/g
+
+function* bchnConfigLines(text: string) {
+  let prefix = ''
+  for (const [line] of text.matchAll(/[^\n]*\n|[^\n]+$/g)) {
+    const content = line.split('#', 1)[0].replace(bchnConfigWhitespace, '')
+    const equalsAt = content.indexOf('=')
+    if (content.startsWith('[') && content.endsWith(']')) {
+      prefix = `${content.slice(1, -1)}.`
+    } else if (!content.startsWith('-') && equalsAt > 0) {
+      const key = content.slice(0, equalsAt).replace(bchnConfigWhitespace, '')
+      const value = content
+        .slice(equalsAt + 1)
+        .replace(bchnConfigWhitespace, '')
+      yield { line, key: prefix + key, value }
+      continue
+    }
+    yield { line, key: '', value: '' }
+  }
+}
+
+const includePrefixes = new Set([
+  '',
+  ...Object.values(confSection).map((section) => `${section}.`),
+])
+
+function directIncludes(text: string) {
+  const byPrefix = new Map<string, string[]>()
+  for (const { key, value } of bchnConfigLines(text)) {
+    const match = /^(.*\.)?(no)?includeconf$/.exec(key)
+    if (!match) continue
+    const prefix = match[1] ?? ''
+    if (!includePrefixes.has(prefix)) continue
+    if (match[2] && (value === '' || Number.parseInt(value, 10))) {
+      byPrefix.delete(prefix)
+      continue
+    }
+    const paths = byPrefix.get(prefix) ?? []
+    // A false noincludeconf adds an include named "1".
+    paths.push(match[2] ? '1' : value)
+    byPrefix.set(prefix, paths)
+  }
+  return [...new Set([...byPrefix.values()].flat())]
+}
+
+/** Returns direct include targets that resolve within BCHN's mounted main volume. */
+async function localIncludeFiles(effects: T.Effects, paths: string[]) {
+  if (paths.length === 0) return []
+  const mountPrefix = `${rootDir}/`
+  const { exitCode, stdout } = await sdk.SubContainer.withTemp(
+    effects,
+    { imageId: bchnImageId },
+    mainMounts,
+    'config-migration',
+    (sub) =>
+      sub.exec([
+        'realpath',
+        '-ez',
+        '--',
+        ...paths.map((path) =>
+          path.startsWith('/') ? path : mountPrefix + path,
+        ),
+      ]),
+  )
+  if (exitCode !== 0 && exitCode !== 1) {
+    throw new Error('Failed to resolve BCHN config includes')
+  }
+  const files: string[] = []
+  for (const target of new Set(stdout.toString().split('\0'))) {
+    if (!target.startsWith(mountPrefix)) continue
+    const file = sdk.volumes.main.subpath(target.slice(mountPrefix.length))
+    if ((await stat(file)).isFile()) files.push(file)
+  }
+  return files
+}
+
+function withoutExcessiveBlockSize(text: string | null) {
+  if (text === null) return null
+  const kept = [...bchnConfigLines(text)]
+    .filter(({ key }) => !obsoleteBlockSizeKey.test(key))
+    .map(({ line }) => line)
+    .join('')
+  return kept === text ? null : kept
+}
+
+/** Preserves unrelated config text. BCHN 29.2.0 rejects obsolete block size assignments in any section. */
+export async function removeExcessiveBlockSize(effects: T.Effects) {
+  const includes = await bitcoinConfText.read(directIncludes).once()
+  if (includes === null) return
+  const files = new Set([
+    bitcoinConfText.path,
+    ...(await localIncludeFiles(effects, includes)),
+  ])
+  for (const file of files) {
+    await bitcoinConfText
+      .withPath(file)
+      .update(effects, withoutExcessiveBlockSize)
+  }
+}
+
 /** The decoded form command, or null for commands BCHN reads natively. */
 export const quotedBlockNotify = bitcoinConfText.read((text) => {
   const entries = Array.from(
@@ -602,10 +717,7 @@ function unrecognizedSection(raw: Record<string, unknown>): boolean {
   return Object.entries(raw).some(
     ([key, value]) =>
       key.startsWith('[') ||
-      (!!value &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        unrecognizedSection(value as Record<string, unknown>)),
+      (isConfigSection(value) && unrecognizedSection(value)),
   )
 }
 

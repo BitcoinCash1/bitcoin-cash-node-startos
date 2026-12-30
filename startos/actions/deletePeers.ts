@@ -1,3 +1,4 @@
+import { bchnImageId } from '../manifest'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { readNetwork } from '../fileModels/store.json'
@@ -27,7 +28,7 @@ export const deletePeers = sdk.Action.withoutInput(
     const peerList = networkDataVolumePath(network, peerListFile)
     await sdk.SubContainer.withTemp(
       effects,
-      { imageId: 'bitcoin-cash-node' },
+      { imageId: bchnImageId },
       mainMounts,
       'delete-peers',
       async (sub) => {
