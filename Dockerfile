@@ -5,7 +5,7 @@
 # every release. The tarball checksums are pinned from SHA256SUMS.<version>.asc,
 # which scripts/auto-bump.sh accepts only when two BCHN maintainers' signatures
 # verify against scripts/bchn-signing-keys.asc.
-# Migrations use realpath in this image to resolve includeconf paths.
+# Migrations use bash, xargs, realpath and base64 in this image to resolve includeconf paths.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ARG BCHN_VERSION=29.2.0

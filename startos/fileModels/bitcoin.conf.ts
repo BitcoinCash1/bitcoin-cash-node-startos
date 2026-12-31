@@ -1,6 +1,5 @@
 import { FileHelper, T, z } from '@start9labs/start-sdk'
 import { execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
 import { open, readFile, realpath, rename, rm, stat } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { totalmem } from 'os'
@@ -588,7 +587,9 @@ async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
   if (text === file.text) return
   const path = file.path.toString('latin1')
   const parent = path.slice(0, path.lastIndexOf('/'))
-  const temp = Buffer.from(`${parent}/.bchn-conf-${randomUUID()}`, 'latin1')
+  // A fixed name, so that the next run clears what a killed one left behind.
+  const temp = Buffer.from(`${parent}/.bchn-conf-tmp`, 'latin1')
+  await rm(temp, { force: true })
   const handle = await open(temp, 'wx', 0o600)
   try {
     try {
@@ -621,7 +622,8 @@ async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
 
 function repairLegacyRelayFeeLine(text: string) {
   return text.replace(
-    /^([ \t]*)(minrelaytxfee[ \t]*=[ \t]*)([^#\r\n]*?)([ \t]*(?:#[^\r\n]*)?)(?=\r?\n?$)/,
+    // BCHN takes a carriage return for a blank, wherever it stands.
+    /^([ \t\r]*)(minrelaytxfee[ \t\r]*=[ \t\r]*)([^#\n]*?)([ \t\r]*(?:#[^\n]*)?)(?=\n?$)/,
     (
       line: string,
       indent: string,
