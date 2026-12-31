@@ -1,6 +1,15 @@
 import { FileHelper, T, z } from '@start9labs/start-sdk'
 import { execFile } from 'node:child_process'
-import { open, readFile, realpath, rename, rm, stat } from 'node:fs/promises'
+import {
+  lstat,
+  mkdir,
+  open,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+} from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { totalmem } from 'os'
 import { bchnImageId } from '../manifest'
@@ -582,13 +591,52 @@ async function readBchnConfigFile(
   return { path: target, text: await readFile(target, 'latin1') }
 }
 
+async function syncDirectory(path: string) {
+  const directory = await open(Buffer.from(path, 'latin1'), 'r')
+  try {
+    await directory.sync()
+  } finally {
+    await directory.close()
+  }
+}
+
+async function isDirectory(path: Buffer) {
+  return lstat(path).then(
+    (entry) => entry.isDirectory(),
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return false
+      throw error
+    },
+  )
+}
+
+/** Reclaims interrupted writes only inside package-owned staging directories. */
+async function configStagingDirectory(parent: string) {
+  for (let index = 0; ; index++) {
+    const path = `${parent}/.startos-bchn-config-${index}`
+    const directory = Buffer.from(path, 'latin1')
+    const owner = Buffer.from(`${path}/.owned-by-bitcoincashd`, 'latin1')
+    try {
+      await mkdir(directory, { mode: 0o700 })
+      await mkdir(owner, { mode: 0o700 })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      if (!(await isDirectory(directory)) || !(await isDirectory(owner)))
+        continue
+    }
+    await syncDirectory(path)
+    await syncDirectory(parent)
+    return path
+  }
+}
+
 /** Replaces the bytes of a stopped service's config file atomically. */
 async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
   if (text === file.text) return
   const path = file.path.toString('latin1')
   const parent = path.slice(0, path.lastIndexOf('/'))
-  // A fixed name, so that the next run clears what a killed one left behind.
-  const temp = Buffer.from(`${parent}/.bchn-conf-tmp`, 'latin1')
+  const staging = await configStagingDirectory(parent)
+  const temp = Buffer.from(`${staging}/replacement`, 'latin1')
   await rm(temp, { force: true })
   const handle = await open(temp, 'wx', 0o600)
   try {
@@ -609,12 +657,8 @@ async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
       await handle.close()
     }
     await rename(temp, file.path)
-    const directory = await open(Buffer.from(parent, 'latin1'), 'r')
-    try {
-      await directory.sync()
-    } finally {
-      await directory.close()
-    }
+    await syncDirectory(parent)
+    await syncDirectory(staging)
   } finally {
     await rm(temp, { force: true })
   }
@@ -622,7 +666,7 @@ async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
 
 function repairLegacyRelayFeeLine(text: string) {
   return text.replace(
-    // BCHN trims carriage returns like blanks around the line, key and value.
+    // BCHN trims carriage returns around keys and values.
     /^([ \t\r]*)(minrelaytxfee[ \t\r]*=[ \t\r]*)([^#\n]*?)([ \t\r]*(?:#[^\n]*)?)(?=\n?$)/,
     (
       line: string,
