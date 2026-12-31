@@ -24,5 +24,6 @@ locally without pushing). By hand:
 4. Set `version` in `startos/versions/current.ts` to `<new version>:0`, and the
    version in `startos/manifest/i18n.ts`.
 5. Read the release notes for removed or renamed options: BCHN refuses to start
-   with an unknown option in `bitcoin.conf`, so strip a removed one in
-   `formToFile` and in the migration (29.2.0 removed `excessiveblocksize`).
+   with an unknown option in `bitcoin.conf`, its sections or an included file, so
+   add a removed one to `removedOptionKey` in `startos/fileModels/bitcoin.conf.ts`
+   (29.2.0 removed `excessiveblocksize`).

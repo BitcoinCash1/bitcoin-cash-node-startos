@@ -83,7 +83,10 @@ export const shape = z.looseObject({
   wallet: iniStringArray,
 })
 
-const obsoleteBlockSizeKey = /^(?:[^.]*\.)?(?:no)?excessiveblocksize$/
+// BCHN 23.1.0 removed the two limits and 29.2.0 the block size. It refuses to
+// start with any of them, in every section.
+const removedOptionKey =
+  /^(?:[^.]*\.)?(?:no)?(?:excessiveblocksize|limitancestorcount|limitdescendantcount)$/
 
 function isConfigSection(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -96,7 +99,7 @@ function encodeBchnConfigValues(a: unknown): unknown {
       Object.entries(a)
         .filter(
           ([key, value]) =>
-            isConfigSection(value) || !obsoleteBlockSizeKey.test(key),
+            isConfigSection(value) || !removedOptionKey.test(key),
         )
         .map(([key, value]) => [key, encodeBchnConfigValues(value)]),
     )
@@ -517,11 +520,6 @@ function formToFile(
     mempoolexpiry: mempoolexpiry ?? undefined,
     // Written only when turned off; BCHN's own default is expire=1.
     expire: expire === false ? false : undefined,
-    // Bitcoin Cash Node removed these options in 23.1.0, and an unknown option
-    // stops it from starting. The shape is loose, so a stale conf would carry
-    // them through `...raw`; strip them on every write.
-    limitancestorcount: undefined,
-    limitdescendantcount: undefined,
     dbcache: dbcache ?? undefined,
     dbbatchsize: dbbatchsize ?? undefined,
     // The ini library reads only quoted values back unchanged, and quotes one
@@ -662,17 +660,17 @@ async function localIncludeFiles(effects: T.Effects, paths: string[]) {
   return files
 }
 
-function withoutExcessiveBlockSize(text: string | null) {
+function withoutRemovedOptions(text: string | null) {
   if (text === null) return null
   const kept = [...bchnConfigLines(text)]
-    .filter(({ key }) => !obsoleteBlockSizeKey.test(key))
+    .filter(({ key }) => !removedOptionKey.test(key))
     .map(({ line }) => line)
     .join('')
   return kept === text ? null : kept
 }
 
-/** Preserves unrelated config text. BCHN 29.2.0 rejects obsolete block size assignments in any section. */
-export async function removeExcessiveBlockSize(effects: T.Effects) {
+/** Takes options that BCHN removed out of bitcoin.conf and its direct includes. Other text stays as it is. */
+export async function clearRemovedOptions(effects: T.Effects) {
   const includes = await bitcoinConfText.read(directIncludes).once()
   if (includes === null) return
   const files = new Set([
@@ -680,9 +678,7 @@ export async function removeExcessiveBlockSize(effects: T.Effects) {
     ...(await localIncludeFiles(effects, includes)),
   ])
   for (const file of files) {
-    await bitcoinConfText
-      .withPath(file)
-      .update(effects, withoutExcessiveBlockSize)
+    await bitcoinConfText.withPath(file).update(effects, withoutRemovedOptions)
   }
 }
 

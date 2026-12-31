@@ -4,14 +4,14 @@ import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
 import {
   bitcoinConfFile,
-  removeExcessiveBlockSize,
+  clearRemovedOptions,
 } from '../fileModels/bitcoin.conf'
 
 export const seedFiles = sdk.setupOnInit(async (effects, kind) => {
   if (kind !== 'install') return
 
   // Soft uninstall can retain bitcoin.conf without a data version.
-  await removeExcessiveBlockSize(effects)
+  await clearRemovedOptions(effects)
 
   const rpcPassword = utils.getDefaultString({
     charset: 'a-z,A-Z,0-9',
