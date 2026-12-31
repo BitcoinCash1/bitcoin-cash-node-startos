@@ -14,13 +14,13 @@ import { newReindexRequest, storeJson } from '../fileModels/store.json'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '29.2.0:10',
+  version: '29.2.0:11',
   releaseNotes: {
-    en_US: `- Fix: when an update takes options that BCHN no longer accepts out of bitcoin.conf and the files it includes, or repairs the relay fee, this step no longer replaces characters that are not saved as UTF-8, such as an accented letter in the file name of a blocknotify command. Before, they were replaced in the whole file. If an earlier update did this to a file of yours, correct those characters by hand.`,
-    es_ES: `- Corrección: cuando una actualización quita de bitcoin.conf y de los archivos que este incluye las opciones que BCHN ya no admite, o repara la comisión de retransmisión, este paso ya no sustituye los caracteres que no están guardados en UTF-8, como una letra con acento en el nombre de archivo de un comando blocknotify. Antes se sustituían en todo el archivo. Si una actualización anterior hizo esto en un archivo suyo, corrija esos caracteres a mano.`,
-    de_DE: `- Korrektur: Wenn ein Update Optionen, die BCHN nicht mehr annimmt, aus bitcoin.conf und den dort eingebundenen Dateien entfernt oder die Relay-Gebühr repariert, ersetzt dieser Schritt keine Zeichen mehr, die nicht als UTF-8 gespeichert sind, etwa einen Umlaut im Dateinamen eines blocknotify-Befehls. Bisher wurden sie in der ganzen Datei ersetzt. Falls ein früheres Update das bei einer Ihrer Dateien getan hat, korrigieren Sie diese Zeichen von Hand.`,
-    pl_PL: `- Poprawka: gdy aktualizacja usuwa z bitcoin.conf i dołączonych do niego plików opcje, których BCHN już nie przyjmuje, albo naprawia opłatę przekazywania, ten krok nie zastępuje już znaków niezapisanych w UTF-8, na przykład litery ze znakiem diakrytycznym w nazwie pliku polecenia blocknotify. Wcześniej były one zastępowane w całym pliku. Jeśli wcześniejsza aktualizacja zrobiła to w Twoim pliku, popraw te znaki ręcznie.`,
-    fr_FR: `- Correction : lorsqu’une mise à jour retire de bitcoin.conf et des fichiers qu’il inclut les options que BCHN n’accepte plus, ou répare les frais de relais, cette étape ne remplace plus les caractères qui ne sont pas enregistrés en UTF-8, comme une lettre accentuée dans le nom de fichier d’une commande blocknotify. Auparavant, ils étaient remplacés dans tout le fichier. Si une mise à jour précédente a fait cela dans un de vos fichiers, corrigez ces caractères à la main.`,
+    en_US: `- Fix: an update that changes bitcoin.conf or a file it includes no longer deletes a file of yours named .bchn-conf-tmp in the same folder. Only 29.2.0:10 could do that.`,
+    es_ES: `- Corrección: una actualización que cambia bitcoin.conf o un archivo que este incluye ya no borra un archivo suyo llamado .bchn-conf-tmp en la misma carpeta. Solo 29.2.0:10 podía hacerlo.`,
+    de_DE: `- Korrektur: Ein Update, das bitcoin.conf oder eine dort eingebundene Datei ändert, löscht keine eigene Datei namens .bchn-conf-tmp mehr im selben Ordner. Nur 29.2.0:10 konnte das tun.`,
+    pl_PL: `- Poprawka: aktualizacja, która zmienia bitcoin.conf lub dołączony do niego plik, nie usuwa już Twojego pliku o nazwie .bchn-conf-tmp w tym samym folderze. Mogła to zrobić tylko wersja 29.2.0:10.`,
+    fr_FR: `- Correction : une mise à jour qui modifie bitcoin.conf ou un fichier qu’il inclut ne supprime plus un de vos fichiers nommé .bchn-conf-tmp dans le même dossier. Seule la version 29.2.0:10 pouvait le faire.`,
   },
   migrations: {
     up: async ({ effects }) => {
