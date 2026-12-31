@@ -43,7 +43,7 @@ export const v_29_0_0_19 = VersionInfo.of({
   },
   migrations: {
     up: async ({ effects }) => {
-      await repairLegacyRelayFee(effects)
+      await repairLegacyRelayFee()
       await storeJson.update(effects, (store) => {
         if (!store) return null
         const { reindexBlockchain, reindexChainstate, ...next } = store
