@@ -31,7 +31,7 @@ export const current = VersionInfo.of({
     up: async ({ effects }) => {
       // BCHN refuses to start with a relay fee of 0, with an exponent or with
       // more than 8 decimals. Only that line changes.
-      await repairLegacyRelayFee(effects)
+      await repairLegacyRelayFee()
       await clearRemovedOptions(effects)
       // It also refuses a prune target from 2 to 549. Any other file stays as it
       // is, because a rewrite can change lines added by hand.
