@@ -26,4 +26,5 @@ locally without pushing). By hand:
 5. Read the release notes for removed or renamed options: BCHN refuses to start
    with an unknown option in `bitcoin.conf`, its sections or an included file, so
    add a removed one to `removedOptionKey` in `startos/fileModels/bitcoin.conf.ts`
-   (29.2.0 removed `excessiveblocksize`).
+   (29.2.0 removed `excessiveblocksize`) and call `clearRemovedOptions(effects)`
+   in the `up` migration of the new version, which `auto-bump.sh` leaves empty.

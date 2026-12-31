@@ -24,7 +24,7 @@ export const current = VersionInfo.of({
 - Korrektur: Dieselbe Bereinigung läuft, wenn Sie BCHN nach einer Deinstallation, bei der Ihre Daten erhalten blieben, erneut installieren.`,
     pl_PL: `- Poprawka: BCHN znów uruchamia się po aktualizacji, gdy sekcja sieci w bitcoin.conf albo dołączony do niego plik nadal ustawia excessiveblocksize, limitancestorcount lub limitdescendantcount. BCHN nie zna już tych opcji i nie uruchamia się z nimi. Pakiet usuwa teraz te wiersze także tam, a w dołączonych plikach wtedy, gdy leżą w woluminie danych.
 - Poprawka: to samo czyszczenie działa przy ponownej instalacji BCHN po odinstalowaniu, które zachowało dane.`,
-    fr_FR: `- Correction : BCHN redémarre après une mise à jour lorsqu’une section de réseau de bitcoin.conf, ou un fichier qu’il inclut, définit encore excessiveblocksize, limitancestorcount ou limitdescendantcount. BCHN ne connaît plus ces options et refuse de démarrer avec elles. Le paquet supprime désormais ces lignes là aussi, pour les fichiers inclus qui se trouvent dans le volume de données.
+    fr_FR: `- Correction : BCHN démarre de nouveau après une mise à jour lorsqu’une section de réseau de bitcoin.conf, ou un fichier qu’il inclut, définit encore excessiveblocksize, limitancestorcount ou limitdescendantcount. BCHN ne connaît plus ces options et refuse de démarrer avec elles. Le paquet supprime désormais ces lignes là aussi, pour les fichiers inclus qui se trouvent dans le volume de données.
 - Correction : le même nettoyage a lieu lorsque vous réinstallez BCHN après une désinstallation qui a conservé vos données.`,
   },
   migrations: {

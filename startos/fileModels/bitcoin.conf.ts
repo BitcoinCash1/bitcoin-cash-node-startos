@@ -83,8 +83,9 @@ export const shape = z.looseObject({
   wallet: iniStringArray,
 })
 
-// BCHN 23.1.0 removed the two limits and 29.2.0 the block size. It refuses to
-// start with any of them, in every section.
+// Options this package once wrote and BCHN has removed: the two limits in 23.1.0,
+// the block size in 29.2.0. It refuses to start with any of them, in every
+// section.
 const removedOptionKey =
   /^(?:[^.]*\.)?(?:no)?(?:excessiveblocksize|limitancestorcount|limitdescendantcount)$/
 
