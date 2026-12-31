@@ -622,7 +622,7 @@ async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
 
 function repairLegacyRelayFeeLine(text: string) {
   return text.replace(
-    // BCHN takes a carriage return for a blank, wherever it stands.
+    // BCHN trims carriage returns like blanks around the line, key and value.
     /^([ \t\r]*)(minrelaytxfee[ \t\r]*=[ \t\r]*)([^#\n]*?)([ \t\r]*(?:#[^\n]*)?)(?=\n?$)/,
     (
       line: string,
