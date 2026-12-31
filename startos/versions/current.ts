@@ -14,24 +14,19 @@ import { newReindexRequest, storeJson } from '../fileModels/store.json'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '29.2.0:9',
+  version: '29.2.0:10',
   releaseNotes: {
-    en_US: `- Fix: BCHN starts again after an update when a network section of bitcoin.conf, or a file it includes, still sets excessiveblocksize, limitancestorcount or limitdescendantcount. BCHN no longer knows these options and refuses to start with them. The package now removes those lines there too, for included files in the data volume.
-- Fix: the same clean-up runs when you install BCHN again after an uninstall that kept your data.`,
-    es_ES: `- Corrección: BCHN vuelve a arrancar tras una actualización cuando una sección de red de bitcoin.conf, o un archivo que este incluye, todavía define excessiveblocksize, limitancestorcount o limitdescendantcount. BCHN ya no conoce estas opciones y se niega a arrancar con ellas. El paquete elimina ahora esas líneas también ahí, en el caso de los archivos incluidos cuando están en el volumen de datos.
-- Corrección: la misma limpieza se hace al instalar BCHN de nuevo después de una desinstalación que conservó sus datos.`,
-    de_DE: `- Korrektur: BCHN startet nach einem Update wieder, wenn ein Netzwerkabschnitt von bitcoin.conf oder eine dort eingebundene Datei noch excessiveblocksize, limitancestorcount oder limitdescendantcount setzt. BCHN kennt diese Optionen nicht mehr und startet mit ihnen nicht. Das Paket entfernt diese Zeilen jetzt auch dort, bei eingebundenen Dateien im Datenvolume.
-- Korrektur: Dieselbe Bereinigung läuft, wenn Sie BCHN nach einer Deinstallation, bei der Ihre Daten erhalten blieben, erneut installieren.`,
-    pl_PL: `- Poprawka: BCHN znów uruchamia się po aktualizacji, gdy sekcja sieci w bitcoin.conf albo dołączony do niego plik nadal ustawia excessiveblocksize, limitancestorcount lub limitdescendantcount. BCHN nie zna już tych opcji i nie uruchamia się z nimi. Pakiet usuwa teraz te wiersze także tam, a w dołączonych plikach wtedy, gdy leżą w woluminie danych.
-- Poprawka: to samo czyszczenie działa przy ponownej instalacji BCHN po odinstalowaniu, które zachowało dane.`,
-    fr_FR: `- Correction : BCHN démarre de nouveau après une mise à jour lorsqu’une section de réseau de bitcoin.conf, ou un fichier qu’il inclut, définit encore excessiveblocksize, limitancestorcount ou limitdescendantcount. BCHN ne connaît plus ces options et refuse de démarrer avec elles. Le paquet supprime désormais ces lignes là aussi, pour les fichiers inclus qui se trouvent dans le volume de données.
-- Correction : le même nettoyage a lieu lorsque vous réinstallez BCHN après une désinstallation qui a conservé vos données.`,
+    en_US: `- Fix: when an update takes options that BCHN no longer accepts out of bitcoin.conf and the files it includes, or repairs the relay fee, this step no longer replaces characters that are not saved as UTF-8, such as an accented letter in the file name of a blocknotify command. Before, they were replaced in the whole file. If an earlier update did this to a file of yours, correct those characters by hand.`,
+    es_ES: `- Corrección: cuando una actualización quita de bitcoin.conf y de los archivos que este incluye las opciones que BCHN ya no admite, o repara la comisión de retransmisión, este paso ya no sustituye los caracteres que no están guardados en UTF-8, como una letra con acento en el nombre de archivo de un comando blocknotify. Antes se sustituían en todo el archivo. Si una actualización anterior hizo esto en un archivo suyo, corrija esos caracteres a mano.`,
+    de_DE: `- Korrektur: Wenn ein Update Optionen, die BCHN nicht mehr annimmt, aus bitcoin.conf und den dort eingebundenen Dateien entfernt oder die Relay-Gebühr repariert, ersetzt dieser Schritt keine Zeichen mehr, die nicht als UTF-8 gespeichert sind, etwa einen Umlaut im Dateinamen eines blocknotify-Befehls. Bisher wurden sie in der ganzen Datei ersetzt. Falls ein früheres Update das bei einer Ihrer Dateien getan hat, korrigieren Sie diese Zeichen von Hand.`,
+    pl_PL: `- Poprawka: gdy aktualizacja usuwa z bitcoin.conf i dołączonych do niego plików opcje, których BCHN już nie przyjmuje, albo naprawia opłatę przekazywania, ten krok nie zastępuje już znaków niezapisanych w UTF-8, na przykład litery ze znakiem diakrytycznym w nazwie pliku polecenia blocknotify. Wcześniej były one zastępowane w całym pliku. Jeśli wcześniejsza aktualizacja zrobiła to w Twoim pliku, popraw te znaki ręcznie.`,
+    fr_FR: `- Correction : lorsqu’une mise à jour retire de bitcoin.conf et des fichiers qu’il inclut les options que BCHN n’accepte plus, ou répare les frais de relais, cette étape ne remplace plus les caractères qui ne sont pas enregistrés en UTF-8, comme une lettre accentuée dans le nom de fichier d’une commande blocknotify. Auparavant, ils étaient remplacés dans tout le fichier. Si une mise à jour précédente a fait cela dans un de vos fichiers, corrigez ces caractères à la main.`,
   },
   migrations: {
     up: async ({ effects }) => {
       // BCHN refuses to start with a relay fee of 0, with an exponent or with
       // more than 8 decimals. Only that line changes.
-      await repairLegacyRelayFee(effects)
+      await repairLegacyRelayFee()
       await clearRemovedOptions(effects)
       // It also refuses a prune target from 2 to 549. Any other file stays as it
       // is, because a rewrite can change lines added by hand.

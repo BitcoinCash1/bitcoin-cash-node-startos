@@ -1,5 +1,7 @@
 import { FileHelper, T, z } from '@start9labs/start-sdk'
-import { stat } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { open, readFile, realpath, rename, rm, stat } from 'node:fs/promises'
+import { promisify } from 'node:util'
 import { totalmem } from 'os'
 import { bchnImageId } from '../manifest'
 import { sdk } from '../sdk'
@@ -558,31 +560,98 @@ function defaultSection(text: string) {
   return section < 0 ? text : text.slice(0, section)
 }
 
+const execFileAsync = promisify(execFile)
+
+type BchnConfigFile = { path: Buffer; text: string }
+
+/** A Latin-1 byte view of a regular file in the main volume. */
+async function readBchnConfigFile(
+  path: Buffer,
+): Promise<BchnConfigFile | null> {
+  const target = await realpath(path, { encoding: 'buffer' }).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    },
+  )
+  if (!target) return null
+  const base = await realpath(sdk.volumes.main.path, { encoding: 'buffer' })
+  if (!target.toString('latin1').startsWith(`${base.toString('latin1')}/`))
+    return null
+  if (!(await stat(target)).isFile()) return null
+  return { path: target, text: await readFile(target, 'latin1') }
+}
+
+/** Replaces the bytes of a stopped service's config file atomically. */
+async function writeBchnConfigFile(file: BchnConfigFile, text: string) {
+  if (text === file.text) return
+  const path = file.path.toString('latin1')
+  const parent = path.slice(0, path.lastIndexOf('/'))
+  // A fixed name, so that the next run clears what a killed one left behind.
+  const temp = Buffer.from(`${parent}/.bchn-conf-tmp`, 'latin1')
+  await rm(temp, { force: true })
+  const handle = await open(temp, 'wx', 0o600)
+  try {
+    try {
+      await handle.writeFile(text, 'latin1')
+      // The sentinel preserves trailing newlines in file names.
+      await execFileAsync('sh', [
+        '-ec',
+        `source=$(printf '%s' "$1" | base64 -d; printf .)
+         target=$(printf '%s' "$2" | base64 -d; printf .)
+         cp --attributes-only --preserve=mode,ownership,xattr -- "\${source%.}" "\${target%.}"`,
+        'bchn-config-attrs',
+        file.path.toString('base64'),
+        temp.toString('base64'),
+      ])
+      await handle.sync()
+    } finally {
+      await handle.close()
+    }
+    await rename(temp, file.path)
+    const directory = await open(Buffer.from(parent, 'latin1'), 'r')
+    try {
+      await directory.sync()
+    } finally {
+      await directory.close()
+    }
+  } finally {
+    await rm(temp, { force: true })
+  }
+}
+
+function repairLegacyRelayFeeLine(text: string) {
+  return text.replace(
+    // BCHN trims carriage returns like blanks around the line, key and value.
+    /^([ \t\r]*)(minrelaytxfee[ \t\r]*=[ \t\r]*)([^#\n]*?)([ \t\r]*(?:#[^\n]*)?)(?=\n?$)/,
+    (
+      line: string,
+      indent: string,
+      key: string,
+      value: string,
+      tail: string,
+    ) => {
+      if (!decimalLiteral.test(value)) return line
+      const fee = Number(value)
+      if (!Number.isFinite(fee) || (fee > 0 && bchnAmount.test(value)))
+        return line
+      const fixed = relayFeeText(fee)
+      if (fixed && !bchnAmount.test(fixed)) return line
+      return `${indent}${fixed ? key + fixed : ''}${tail}`
+    },
+  )
+}
+
 /** Repairs legacy default-section fees without reserializing other settings. */
-export function repairLegacyRelayFee(effects: T.Effects) {
-  return bitcoinConfText.update(effects, (text) => {
-    if (text === null) return null
-    const defaults = defaultSection(text)
-    const repaired = defaults.replace(
-      /^([ \t]*)(minrelaytxfee[ \t]*=[ \t]*)([^#\r\n]*?)([ \t]*(?:#[^\r\n]*)?)(?=\r?$)/gm,
-      (
-        line: string,
-        indent: string,
-        key: string,
-        value: string,
-        tail: string,
-      ) => {
-        if (!decimalLiteral.test(value)) return line
-        const fee = Number(value)
-        if (!Number.isFinite(fee) || (fee > 0 && bchnAmount.test(value)))
-          return line
-        const fixed = relayFeeText(fee)
-        if (fixed && !bchnAmount.test(fixed)) return line
-        return `${indent}${fixed ? key + fixed : ''}${tail}`
-      },
+export async function repairLegacyRelayFee() {
+  const config = await readBchnConfigFile(Buffer.from(bitcoinConfText.path))
+  if (!config) return
+  const repaired = [...bchnConfigLines(config.text)]
+    .map(({ line, key }) =>
+      key === 'minrelaytxfee' ? repairLegacyRelayFeeLine(line) : line,
     )
-    return repaired === defaults ? null : repaired + text.slice(defaults.length)
-  })
+    .join('')
+  await writeBchnConfigFile(config, repaired)
 }
 
 const bchnConfigWhitespace = /^[ \t\r\n]+|[ \t\r\n]+$/g
@@ -618,7 +687,9 @@ function directIncludes(text: string) {
     if (!match) continue
     const prefix = match[1] ?? ''
     if (!includePrefixes.has(prefix)) continue
-    if (match[2] && (value === '' || Number.parseInt(value, 10))) {
+    const negated =
+      match[2] && (value === '' || /^[ \t\r\v\f]*[+-]?0*[1-9]/.test(value))
+    if (negated) {
       byPrefix.delete(prefix)
       continue
     }
@@ -634,52 +705,69 @@ function directIncludes(text: string) {
 async function localIncludeFiles(effects: T.Effects, paths: string[]) {
   if (paths.length === 0) return []
   const mountPrefix = `${rootDir}/`
+  const input = Buffer.from(
+    paths
+      .map((path) => {
+        const absolute = path.startsWith('/') ? path : mountPrefix + path
+        return absolute.split('\0', 1)[0] + '\0'
+      })
+      .join(''),
+    'latin1',
+  )
   const { exitCode, stdout } = await sdk.SubContainer.withTemp(
     effects,
     { imageId: bchnImageId },
     mainMounts,
     'config-migration',
     (sub) =>
-      sub.exec([
-        'realpath',
-        '-ez',
-        '--',
-        ...paths.map((path) =>
-          path.startsWith('/') ? path : mountPrefix + path,
-        ),
-      ]),
+      sub.exec(
+        [
+          'bash',
+          '-o',
+          'pipefail',
+          '-c',
+          'xargs -0 -r realpath -ez -- | base64 -w0',
+        ],
+        { input },
+      ),
   )
-  if (exitCode !== 0 && exitCode !== 1) {
+  // xargs returns 123 if an include cannot be resolved.
+  if (exitCode !== 0 && exitCode !== 123) {
     throw new Error('Failed to resolve BCHN config includes')
   }
-  const files: string[] = []
-  for (const target of new Set(stdout.toString().split('\0'))) {
-    if (!target.startsWith(mountPrefix)) continue
-    const file = sdk.volumes.main.subpath(target.slice(mountPrefix.length))
-    if ((await stat(file)).isFile()) files.push(file)
-  }
-  return files
+  const resolved = Buffer.from(stdout.toString(), 'base64').toString('latin1')
+  return resolved
+    .split('\0')
+    .filter((target) => target.startsWith(mountPrefix))
+    .map((target) =>
+      Buffer.from(
+        sdk.volumes.main.subpath(target.slice(mountPrefix.length)),
+        'latin1',
+      ),
+    )
 }
 
-function withoutRemovedOptions(text: string | null) {
-  if (text === null) return null
-  const kept = [...bchnConfigLines(text)]
+function withoutRemovedOptions(text: string) {
+  return [...bchnConfigLines(text)]
     .filter(({ key }) => !removedOptionKey.test(key))
     .map(({ line }) => line)
     .join('')
-  return kept === text ? null : kept
 }
 
-/** Takes options that BCHN removed out of bitcoin.conf and its direct includes. Other text stays as it is. */
+/** Takes options that BCHN removed out of bitcoin.conf and its direct includes in the volume. Every other byte stays as it is. */
 export async function clearRemovedOptions(effects: T.Effects) {
-  const includes = await bitcoinConfText.read(directIncludes).once()
-  if (includes === null) return
-  const files = new Set([
-    bitcoinConfText.path,
-    ...(await localIncludeFiles(effects, includes)),
-  ])
-  for (const file of files) {
-    await bitcoinConfText.withPath(file).update(effects, withoutRemovedOptions)
+  const primary = await readBchnConfigFile(Buffer.from(bitcoinConfText.path))
+  if (!primary) return
+  const paths = await localIncludeFiles(effects, directIncludes(primary.text))
+  const edited = new Set([primary.path.toString('latin1')])
+  await writeBchnConfigFile(primary, withoutRemovedOptions(primary.text))
+  for (const path of paths) {
+    const file = await readBchnConfigFile(path)
+    if (!file) continue
+    const canonical = file.path.toString('latin1')
+    if (edited.has(canonical)) continue
+    await writeBchnConfigFile(file, withoutRemovedOptions(file.text))
+    edited.add(canonical)
   }
 }
 
